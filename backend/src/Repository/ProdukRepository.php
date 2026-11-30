@@ -15,8 +15,11 @@ class ProdukRepository extends Repository
         'termahal' => 'p.harga DESC, p.idProduk DESC',
     ];
 
-    /** Kolom yang ditelusuri pencarian (nama, kategori, atribut). */
-    private const KOLOM_CARI = ['p.nama', 'k.namaKategori', 'p.material', 'p.ruangan', 'p.gaya'];
+    /** FR-03 / Query #1: pencarian katalog pelanggan hanya berdasarkan nama produk. */
+    private const KOLOM_CARI = ['p.nama'];
+
+    /** Pencarian di halaman admin (produk & stok) boleh menelusuri kolom lain. */
+    private const KOLOM_CARI_ADMIN = ['p.nama', 'k.namaKategori', 'p.material', 'p.ruangan', 'p.gaya'];
 
     private const SELECT = 'SELECT p.*, k.namaKategori FROM produk p JOIN kategori k ON k.idKategori = p.idKategori';
 
@@ -149,7 +152,7 @@ class ProdukRepository extends Repository
 
     public function hitungSemua(string $kataKunci = ''): int
     {
-        [$sqlKata, $params] = self::filterKataKunci($kataKunci, self::KOLOM_CARI);
+        [$sqlKata, $params] = self::filterKataKunci($kataKunci, self::KOLOM_CARI_ADMIN);
         if ($sqlKata === '') {
             return (int) $this->pdo->query('SELECT COUNT(*) FROM produk')->fetchColumn();
         }
@@ -161,7 +164,7 @@ class ProdukRepository extends Repository
     /** @return Produk[] */
     public function getAll(string $kataKunci, int $limit, int $offset, string $order = 'p.idProduk DESC'): array
     {
-        [$sqlKata, $params] = self::filterKataKunci($kataKunci, self::KOLOM_CARI);
+        [$sqlKata, $params] = self::filterKataKunci($kataKunci, self::KOLOM_CARI_ADMIN);
         $where = $sqlKata !== '' ? "WHERE {$sqlKata}" : '';
         $st = $this->pdo->prepare(self::SELECT . " {$where} ORDER BY {$order} LIMIT {$limit} OFFSET {$offset}");
         $st->execute($params);
@@ -194,13 +197,17 @@ class ProdukRepository extends Repository
         return (int) $this->pdo->lastInsertId();
     }
 
+    /**
+     * Ubah data produk. Kolom stok SENGAJA tidak ditulis: produk.stok adalah stok tersedia yang
+     * berubah saat pelanggan menambah/melepas keranjang; perubahan stok hanya lewat Manajemen Stok.
+     */
     public function update(Produk $p): void
     {
         $st = $this->pdo->prepare('UPDATE produk SET idKategori=?, nama=?, ruangan=?, gaya=?, material=?, ukuran=?,
-            panjang=?, lebar=?, tinggi=?, harga=?, stok=?, deskripsi=?, fotoUrl=? WHERE idProduk=?');
+            panjang=?, lebar=?, tinggi=?, harga=?, deskripsi=?, fotoUrl=? WHERE idProduk=?');
         $st->execute([
             $p->getIdKategori(), $p->getNama(), $p->getRuangan(), $p->getGaya(), $p->getMaterial(), $p->getUkuran(),
-            $p->getPanjang(), $p->getLebar(), $p->getTinggi(), $p->getHarga(), $p->getStok(),
+            $p->getPanjang(), $p->getLebar(), $p->getTinggi(), $p->getHarga(),
             $p->getDeskripsi(), $p->getFotoUrl(), $p->getIdProduk(),
         ]);
     }
@@ -244,14 +251,22 @@ class ProdukRepository extends Repository
     }
 
     /**
-     * Query #6: pengurangan stok atomik. Mengembalikan false bila stok tidak mencukupi
-     * (baris terdampak = 0) sehingga transaksi pemesanan harus di-ROLLBACK.
+     * Query #6: pengurangan stok atomik (dipakai saat barang masuk keranjang).
+     * Mengembalikan jumlah baris terdampak: 0 = stok tidak mencukupi / produk nonaktif,
+     * sehingga transaksi harus di-ROLLBACK.
      */
-    public function kurangiStokAtomik(int $idProduk, int $jumlah): bool
+    public function kurangiStokAtomik(int $idProduk, int $jumlah): int
     {
         $st = $this->pdo->prepare('UPDATE produk SET stok = stok - ? WHERE idProduk = ? AND aktif = 1 AND stok >= ?');
         $st->execute([$jumlah, $idProduk, $jumlah]);
-        return $st->rowCount() === 1;
+        return $st->rowCount();
+    }
+
+    /** Kembalikan stok yang dilepas dari keranjang (kurangi jumlah, hapus item, waktu simpan habis). */
+    public function kembalikanStok(int $idProduk, int $jumlah): void
+    {
+        $st = $this->pdo->prepare('UPDATE produk SET stok = stok + ? WHERE idProduk = ?');
+        $st->execute([$jumlah, $idProduk]);
     }
 
     /**

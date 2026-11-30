@@ -2,15 +2,15 @@
 namespace App\Entity;
 
 /**
- * Entity detail pesanan (tabel detail_pesanan, Tabel 4.14).
+ * Entity detail pesanan (tabel detail_pesanan, SKPL Tabel 4.14).
+ * Kolom tersimpan: idDetail, idPesanan, idProduk, jumlah, subtotal.
+ * namaProduk, namaKategori, fotoUrl hanya untuk tampilan (diisi dari JOIN produk & kategori).
  */
 class DetailPesanan
 {
     private ?int $idDetail = null;
     private int $idPesanan = 0;
-    private ?int $idProduk = null;
-    private float $hargaSatuan = 0.0;
-    private bool $produkTersedia = true;
+    private int $idProduk = 0;
     private int $jumlah = 0;
     private float $subtotal = 0.0;
     private ?string $namaProduk = null;
@@ -20,16 +20,13 @@ class DetailPesanan
     /** Subtotal = harga saat transaksi x jumlah (FR-22). */
     public function hitungSubtotal(float $harga): float
     {
-        $this->hargaSatuan = round($harga, 2);
         $this->subtotal = round($harga * $this->jumlah, 2);
         return $this->subtotal;
     }
 
+    /** Harga satuan saat transaksi = subtotal / jumlah. */
     public function getHargaSatuan(): float
     {
-        if ($this->hargaSatuan > 0) {
-            return $this->hargaSatuan;
-        }
         return $this->jumlah > 0 ? $this->subtotal / $this->jumlah : 0.0;
     }
 
@@ -39,9 +36,7 @@ class DetailPesanan
         $e = new self();
         if (array_key_exists('idDetail', $row)) { $e->idDetail = $row['idDetail'] === null ? null : (int) $row['idDetail']; }
         if (isset($row['idPesanan'])) { $e->idPesanan = (int) $row['idPesanan']; }
-        if (array_key_exists('idProduk', $row)) { $e->idProduk = $row['idProduk'] === null ? null : (int) $row['idProduk']; }
-        if (isset($row['hargaSatuan'])) { $e->hargaSatuan = (float) $row['hargaSatuan']; }
-        if (array_key_exists('produkTersedia', $row)) { $e->produkTersedia = (bool) $row['produkTersedia']; }
+        if (isset($row['idProduk'])) { $e->idProduk = (int) $row['idProduk']; }
         if (isset($row['jumlah'])) { $e->jumlah = (int) $row['jumlah']; }
         if (isset($row['subtotal'])) { $e->subtotal = (float) $row['subtotal']; }
         if (array_key_exists('namaProduk', $row)) { $e->namaProduk = $row['namaProduk'] === null ? null : (string) $row['namaProduk']; }
@@ -85,19 +80,12 @@ class DetailPesanan
         $this->idPesanan = $idPesanan;
     }
 
-    /** Null bila produk sudah dihapus dari katalog (riwayat tetap tersimpan). */
-    public function getIdProduk(): ?int
+    public function getIdProduk(): int
     {
         return $this->idProduk;
     }
 
-    /** False bila produk asal sudah dihapus admin. */
-    public function isProdukTersedia(): bool
-    {
-        return $this->produkTersedia && $this->idProduk !== null;
-    }
-
-    public function setIdProduk(?int $idProduk): void
+    public function setIdProduk(int $idProduk): void
     {
         $this->idProduk = $idProduk;
     }
@@ -122,33 +110,21 @@ class DetailPesanan
         $this->subtotal = $subtotal;
     }
 
+    /** Dari JOIN produk (tampilan saja, tidak disimpan). */
     public function getNamaProduk(): ?string
     {
         return $this->namaProduk;
     }
 
-    public function setNamaProduk(?string $namaProduk): void
-    {
-        $this->namaProduk = $namaProduk;
-    }
-
+    /** Dari JOIN produk (tampilan saja, tidak disimpan). */
     public function getFotoUrl(): ?string
     {
         return $this->fotoUrl;
     }
 
-    public function setFotoUrl(?string $fotoUrl): void
-    {
-        $this->fotoUrl = $fotoUrl;
-    }
-
+    /** Dari JOIN kategori (tampilan saja, tidak disimpan). */
     public function getNamaKategori(): ?string
     {
         return $this->namaKategori;
-    }
-
-    public function setNamaKategori(?string $namaKategori): void
-    {
-        $this->namaKategori = $namaKategori;
     }
 }

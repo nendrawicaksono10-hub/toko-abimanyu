@@ -162,7 +162,7 @@ class ProdukController
     /**
      * Validasi input produk (FR-20, UI-9).
      */
-    public function validasiInput(array $data, bool $atributSaja = false): Validator
+    public function validasiInput(array $data, bool $atributSaja = false, bool $modeUbah = false): Validator
     {
         $v = new Validator($data);
         $atr = Config::get('atribut');
@@ -182,7 +182,10 @@ class ProdukController
             foreach (['panjang' => 'Panjang', 'lebar' => 'Lebar', 'tinggi' => 'Tinggi'] as $k => $label) {
                 $v->required($k, $label)->number($k, $label, 0, true, 9999.99);
             }
-            $v->required('stok', 'Stok')->integer('stok', 'Stok', 0, 1000000);
+            if (!$modeUbah) {
+                // Stok hanya diisi saat tambah produk; perubahan stok lewat menu Manajemen Stok.
+                $v->required('stok', 'Stok')->integer('stok', 'Stok', 0, 1000000);
+            }
             $v->maxLength('deskripsi', 5000, 'Deskripsi');
         }
         return $v;
@@ -191,7 +194,7 @@ class ProdukController
     private function simpanProduk(?Produk $lama): void
     {
         $data = $_POST;
-        $v = $this->validasiInput($data);
+        $v = $this->validasiInput($data, false, $lama !== null);
         $kembali = $lama ? '/admin/produk/' . $lama->getIdProduk() . '/ubah' : '/admin/produk/tambah';
 
         // Validasi foto utama (PBI-11 / FR-28): opsional, JPG/PNG/WebP maks. 2 MB.
@@ -222,7 +225,9 @@ class ProdukController
             $p->setLebar((float) Validator::toNumber($v->value('lebar')));
             $p->setTinggi((float) Validator::toNumber($v->value('tinggi')));
             $p->setHarga((float) Validator::toNumber($v->value('harga')));
-            $p->setStok((int) $v->value('stok'));
+            if (!$lama) {
+                $p->setStok((int) $v->value('stok')); // mode ubah: stok tersedia tidak disentuh
+            }
             $p->setDeskripsi($v->value('deskripsi') !== '' ? $v->value('deskripsi') : null);
 
             $fotoLama = $p->getFotoUrl();
@@ -359,32 +364,25 @@ class ProdukController
         Response::redirect('/admin/kategori');
     }
 
-    /** POST /admin/kategori/{id}/hapus */
+    /** POST /admin/kategori/{id}/hapus - FR-14: kategori yang masih dipakai produk tidak boleh dihapus. */
     public function hapusKategori(int $id): void
     {
         $k = $this->kategoriRepo->findById($id);
         if ($k === null) {
             Response::notFound('Kategori tidak ditemukan.');
         }
-        $tujuan = null;
         if ($k->getJumlahProduk() > 0) {
-            // Produk tidak ikut terhapus: wajib dipindahkan ke kategori lain lebih dulu.
-            $idTujuan = (int) Request::post('pindahKe');
-            $tujuan = $idTujuan && $idTujuan !== $id ? $this->kategoriRepo->findById($idTujuan) : null;
-            if ($tujuan === null) {
-                Session::flash('gagal', 'Kategori Tidak Dapat Dihapus: "' . $k->getNamaKategori() . '" masih digunakan oleh ' . $k->getJumlahProduk() . ' produk. Pilih kategori tujuan untuk memindahkan produk tersebut.');
-                Response::redirect('/admin/kategori');
-            }
-        }
-        try {
-            $this->kategoriRepo->delete($id, $tujuan?->getIdKategori());
-        } catch (\PDOException $e) {
-            \App\Core\ErrorHandler::log($e);
-            Session::flash('gagal', 'Kategori gagal dihapus.');
+            Session::flash('gagal', 'Kategori Tidak Dapat Dihapus: kategori ini masih digunakan oleh ' . $k->getJumlahProduk() . ' produk.');
             Response::redirect('/admin/kategori');
         }
-        Session::flash('sukses', 'Kategori "' . $k->getNamaKategori() . '" berhasil dihapus.'
-            . ($tujuan ? ' ' . $k->getJumlahProduk() . ' produk dipindahkan ke "' . $tujuan->getNamaKategori() . '".' : ''));
+        try {
+            $this->kategoriRepo->delete($id);
+        } catch (\PDOException $e) {
+            \App\Core\ErrorHandler::log($e);
+            Session::flash('gagal', 'Kategori Tidak Dapat Dihapus: kategori ini masih digunakan oleh produk.');
+            Response::redirect('/admin/kategori');
+        }
+        Session::flash('sukses', 'Kategori "' . $k->getNamaKategori() . '" berhasil dihapus.');
         Response::redirect('/admin/kategori');
     }
 

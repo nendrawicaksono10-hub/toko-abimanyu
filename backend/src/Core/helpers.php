@@ -228,8 +228,8 @@ function statusStok(int $stok): string
 /** Jumlah item (total kuantitas) pada keranjang sesi, untuk ikon keranjang (UI-14). */
 function jumlahKeranjang(): int
 {
-    $k = $_SESSION['keranjang'] ?? [];
-    return is_array($k) ? (int) array_sum($k) : 0;
+    // Keranjang kini disimpan di tabel `keranjang` (bukan $_SESSION).
+    return \App\Controller\KeranjangController::jumlahUnit();
 }
 
 /** Username admin yang sedang login. */

@@ -7,6 +7,7 @@ use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\Validator;
+use App\Repository\KeranjangRepository;
 use App\Repository\ProdukRepository;
 
 /**
@@ -16,11 +17,13 @@ use App\Repository\ProdukRepository;
 class StokController
 {
     private ProdukRepository $produkRepo;
+    private KeranjangRepository $keranjangRepo;
     private int $ambangBatas;
 
     public function __construct()
     {
         $this->produkRepo = new ProdukRepository();
+        $this->keranjangRepo = new KeranjangRepository();
         $this->ambangBatas = (int) Config::get('toko.ambang_stok_menipis', 5);
     }
 
@@ -52,6 +55,8 @@ class StokController
             'pg'      => $pg,
             'ambang'  => $this->ambangBatas,
             'menipis' => $this->getDaftarStokMenipis(),
+            // Unit yang sedang direservasi di keranjang pelanggan (stok fisik = stok tersedia + di keranjang)
+            'diKeranjang' => $this->keranjangRepo->getJumlahDiKeranjang(),
         ], 'admin');
     }
 

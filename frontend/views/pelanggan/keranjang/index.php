@@ -1,9 +1,12 @@
 <?php
 /**
  * UI-1 Halaman Keranjang Belanja (FR-06).
- * @var array $isi {items, total, jumlahUnit, adaMasalah}
+ * @var array $isi {items, total, jumlahUnit, adaMasalah, kedaluwarsa}
  */
 $items = $isi['items'];
+$maksUnit = (int) config('toko.maks_unit_per_produk', 5);
+$menitSimpan = (int) config('toko.batas_simpan_keranjang_menit', 30);
+$sampai = $isi['kedaluwarsa'] ? date('H.i', strtotime($isi['kedaluwarsa'])) : null;
 ?>
 <div class="wadah">
   <?= \App\Core\View::partial('partials/langkah-checkout', ['langkah' => 1, 'label' => 'Keranjang Belanja']) ?>
@@ -22,6 +25,12 @@ $items = $isi['items'];
       <a href="<?= e(url('katalog')) ?>" class="btn-primer mt-2">Lihat Katalog</a>
     </div>
   <?php else: ?>
+  <!-- LblWaktuSimpan: stok sudah dipesankan untuk Anda sampai waktu ini -->
+  <div class="mb-space-lg flex items-start gap-3 px-4 py-3 rounded-2xl bg-warning-container border border-warning-container text-warning" role="status">
+    <span class="material-symbols-outlined text-[22px]">timer</span>
+    <p class="font-body-sm text-body-sm"><strong>Barang disimpan sampai pukul <span data-disimpan-sampai><?= e($sampai) ?></span> WIB.</strong>
+      Stok sudah dipesankan untuk Anda. Setiap perubahan keranjang memperpanjang waktu simpan <?= $menitSimpan ?> menit; bila waktu habis, barang dikeluarkan dari keranjang secara otomatis.</p>
+  </div>
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start" data-keranjang>
     <!-- TblKeranjang -->
     <section class="lg:col-span-8 flex flex-col gap-space-md">
@@ -29,7 +38,7 @@ $items = $isi['items'];
       <div class="flex items-start justify-between gap-3">
         <div class="flex items-center gap-3">
           <span class="w-10 h-10 rounded-xl bg-surface-subtle flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">shopping_bag</span></span>
-          <div><h2 class="font-display text-headline-sm text-ink">Daftar Perabot Dipilih</h2><p class="font-body-sm text-body-sm text-secondary">Harga & stok diperiksa ulang dari data terkini.</p></div>
+          <div><h2 class="font-display text-headline-sm text-ink">Daftar Perabot Dipilih</h2><p class="font-body-sm text-body-sm text-secondary">Maksimal <?= $maksUnit ?> unit per produk.</p></div>
         </div>
         <span class="chip bg-surface-subtle border-border-warm text-on-surface-variant normal-case tracking-normal" data-jumlah-produk><?= count($items) ?> produk</span>
       </div>
@@ -60,7 +69,7 @@ $items = $isi['items'];
                     <?= csrf_field() ?>
                     <input type="hidden" name="idProduk" value="<?= $id ?>">
                     <button type="button" class="w-8 h-8 flex items-center justify-center text-secondary hover:text-ink" data-step="-1" aria-label="Kurangi"><span class="material-symbols-outlined text-[16px]">remove</span></button>
-                    <input name="jumlah" type="number" inputmode="numeric" min="1" max="<?= max(1, $p->getStok()) ?>" value="<?= $it['jumlah'] ?>" aria-label="Jumlah" class="w-10 text-center bg-transparent font-label-sm text-label-sm focus:outline-none">
+                    <input name="jumlah" type="number" inputmode="numeric" min="1" max="<?= $maksUnit ?>" value="<?= $it['jumlah'] ?>" aria-label="Jumlah" class="w-10 text-center bg-transparent font-label-sm text-label-sm focus:outline-none">
                     <button type="button" class="w-8 h-8 flex items-center justify-center text-secondary hover:text-ink" data-step="1" aria-label="Tambah"><span class="material-symbols-outlined text-[16px]">add</span></button>
                     <noscript><button class="px-2 font-caption text-caption underline">Perbarui</button></noscript>
                   </form>

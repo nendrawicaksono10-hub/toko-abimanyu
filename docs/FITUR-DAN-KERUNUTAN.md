@@ -25,9 +25,9 @@ Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository
 | PBI-18 | Sprint 3 | FR-15 | Kelola stok produk | `C/StokController`, `V/admin/stok/index.php` |
 | PBI-19 | Sprint 3 | FR-24, FR-29 | Peringatan stok menipis (ambang dari konfigurasi) | `C/StokController::getDaftarStokMenipis`, `R/ProdukRepository::getStokMenipis`, `V/layouts/admin.php` |
 | PBI-20 | Sprint 3 | FR-19, NFR-11 | Atribut rekomendasi & dimensi di form produk & halaman atribut | `C/ProdukController::formAtribut`, `updateAtribut`, `V/admin/produk/form.php`, `V/admin/atribut/index.php` |
-| PBI-21 | Sprint 3 | FR-06 | Keranjang belanja di Session PHP | `C/KeranjangController`, `V/pelanggan/keranjang/index.php`, `public/assets/js/keranjang.js` |
+| PBI-21 | Sprint 3 | FR-06 | Keranjang belanja dengan reservasi stok 30 menit (tabel `keranjang`) | `C/KeranjangController`, `R/KeranjangRepository`, `V/pelanggan/keranjang/index.php`, `public/assets/js/keranjang.js` |
 | PBI-22 | Sprint 3 | FR-07, FR-20, FR-32, NFR-11 | Form checkout & pilihan metode pembayaran (Transfer, QRIS, COD) | `C/PesananController::bukaCheckout`, `validasiInput`, `V/pelanggan/checkout/form.php` |
-| PBI-23 | Sprint 3 | FR-21, FR-22, FR-23 | Simpan pesanan & kurangi stok atomik (`BEGIN/COMMIT/ROLLBACK`) | `C/PesananController::buatPesanan`, `R/PesananRepository`, `R/DetailPesananRepository`, `R/ProdukRepository::kurangiStokAtomik` |
+| PBI-23 | Sprint 3 | FR-21, FR-22, FR-23 | Simpan pesanan & konversi reservasi stok atomik (`BEGIN/COMMIT/ROLLBACK`) | `C/PesananController::buatPesanan`, `R/KeranjangRepository`, `R/PesananRepository`, `R/DetailPesananRepository` |
 | PBI-24 | Sprint 3 | FR-21 | Halaman konfirmasi pesanan (`ORD-nnnnnn`) | `C/PesananController::berhasil`, `V/pelanggan/checkout/berhasil.php` |
 | PBI-25 | Sprint 3 | FR-31 | Anti-spam checkout (honeypot, CSRF, token ganda, rate limit) | `C/PesananController::buatPesanan`, `backend/src/Core/RateLimiter.php` |
 | PBI-26 | Sprint 3 | FR-09 | Tombol chat WhatsApp ke admin (tautan `wa.me` ter-encode) | `C/PesananController::buatTautanWA`, `waLink()` di `Core/helpers.php` |

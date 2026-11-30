@@ -60,9 +60,16 @@ $aksi = $ubah ? url('admin/produk/' . $produk->getIdProduk()) : url('admin/produ
           <?= $err('harga') ?>
         </div>
         <div>
-          <label for="stok" class="label">Stok (unit) <span class="text-error">*</span></label>
-          <input id="stok" name="stok" type="number" min="0" step="1" inputmode="numeric" required value="<?= e($nilai('stok', 'getStok')) ?>" class="input<?= $cls('stok') ?>" placeholder="10">
-          <?= $err('stok') ?>
+          <?php if ($ubah): ?>
+            <!-- Mode ubah: stok tersedia hanya ditampilkan (tidak dikirim), agar tidak menimpa reservasi keranjang -->
+            <label for="stok" class="label">Stok Tersedia (unit)</label>
+            <input id="stok" type="number" value="<?= (int) $produk->getStok() ?>" class="input bg-surface-subtle text-secondary cursor-not-allowed" readonly aria-describedby="ket-stok">
+            <p id="ket-stok" class="font-caption text-[12px] text-secondary normal-case tracking-normal mt-1">Ubah stok melalui menu <a href="<?= e(url('admin/stok', ['q' => $produk->getNama()])) ?>" class="underline font-semibold">Manajemen Stok</a> (kolom Di Keranjang ditampilkan di sana).</p>
+          <?php else: ?>
+            <label for="stok" class="label">Stok (unit) <span class="text-error">*</span></label>
+            <input id="stok" name="stok" type="number" min="0" step="1" inputmode="numeric" required value="<?= e($nilai('stok', 'getStok')) ?>" class="input<?= $cls('stok') ?>" placeholder="10">
+            <?= $err('stok') ?>
+          <?php endif; ?>
         </div>
       </div>
       <div>

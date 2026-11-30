@@ -23,6 +23,7 @@
         const m = $('[data-masalah]', row);
         if (m) { m.textContent = it.masalah || ''; m.classList.toggle('hidden', !it.masalah); }
       });
+      if (d.disimpanSampai) $$('[data-disimpan-sampai]').forEach((el) => { el.textContent = d.disimpanSampai; });
       const jp = $('[data-jumlah-produk]');
       jp && (jp.textContent = Object.keys(d.items || {}).length + ' produk');
     };

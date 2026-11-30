@@ -54,25 +54,11 @@ class KategoriRepository extends Repository
         $st->execute([$k->getNamaKategori(), $k->getIdKategori()]);
     }
 
-    /**
-     * Hapus kategori. Bila $pindahKe diisi, produk di kategori ini dipindahkan dulu
-     * (dalam satu transaksi) sehingga tidak ada produk yang ikut hilang.
-     */
-    public function delete(int $id, ?int $pindahKe = null): void
+    /** Hapus kategori kosong (FR-14). FK produk ON DELETE RESTRICT menjadi pengaman terakhir. */
+    public function delete(int $id): void
     {
-        $this->pdo->beginTransaction();
-        try {
-            if ($pindahKe !== null) {
-                $st = $this->pdo->prepare('UPDATE produk SET idKategori = ? WHERE idKategori = ?');
-                $st->execute([$pindahKe, $id]);
-            }
-            $st = $this->pdo->prepare('DELETE FROM kategori WHERE idKategori = ?');
-            $st->execute([$id]);
-            $this->pdo->commit();
-        } catch (\Throwable $e) {
-            $this->pdo->rollBack();
-            throw $e;
-        }
+        $st = $this->pdo->prepare('DELETE FROM kategori WHERE idKategori = ?');
+        $st->execute([$id]);
     }
 
     /**

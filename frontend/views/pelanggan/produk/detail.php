@@ -6,7 +6,8 @@
 $fotoUtama = fotoProduk($produk->getFotoUrl());
 $stok = $produk->getStok();
 $ambang = (int) config('toko.ambang_stok_menipis', 5);
-$diKeranjang = (\App\Controller\KeranjangController::keranjang())[$produk->getIdProduk()] ?? 0;
+$diKeranjang = (new \App\Controller\KeranjangController())->jumlahDiKeranjang($produk->getIdProduk());
+$maksUnit = (int) config('toko.maks_unit_per_produk', 5);
 $spes = [
     'Kategori'   => $produk->getNamaKategori(),
     'Ruangan'    => $produk->getRuangan(),
@@ -14,7 +15,7 @@ $spes = [
     'Material'   => $produk->getMaterial(),
     'Ukuran'     => $produk->getUkuran(),
     'Dimensi (P x L x T)' => $produk->getDimensi(),
-    'Stok'       => $stok > 0 ? $stok . ' unit' : 'Habis',
+    'Stok tersedia' => $stok > 0 ? $stok . ' unit' : 'Habis',
 ];
 ?>
 <div class="wadah pt-space-lg">
@@ -93,7 +94,7 @@ $spes = [
             <div class="flex items-center rounded-full border border-border-warm bg-surface-card" data-stepper>
               <button type="button" class="w-9 h-9 flex items-center justify-center text-secondary hover:text-ink" data-step="-1" aria-label="Kurangi"><span class="material-symbols-outlined text-[18px]">remove</span></button>
               <label for="jumlah" class="sr-only">Jumlah</label>
-              <input id="jumlah" name="jumlah" type="number" inputmode="numeric" min="1" max="<?= max(1, $stok) ?>" value="1" class="w-10 text-center bg-transparent font-label-md text-label-md focus:outline-none" <?= $stok <= 0 ? 'disabled' : '' ?>>
+              <input id="jumlah" name="jumlah" type="number" inputmode="numeric" min="1" max="<?= $maksUnit ?>" value="1" class="w-10 text-center bg-transparent font-label-md text-label-md focus:outline-none" <?= $stok <= 0 ? 'disabled' : '' ?>>
               <button type="button" class="w-9 h-9 flex items-center justify-center text-secondary hover:text-ink" data-step="1" aria-label="Tambah"><span class="material-symbols-outlined text-[18px]">add</span></button>
             </div>
           </div>
@@ -113,6 +114,7 @@ $spes = [
         <?php if ($diKeranjang): ?>
           <p class="font-caption text-caption text-secondary normal-case tracking-normal"><?= $diKeranjang ?> unit produk ini sudah ada di <a href="<?= e(url('keranjang')) ?>" class="underline">keranjang</a>.</p>
         <?php endif; ?>
+        <p class="font-caption text-caption text-secondary normal-case tracking-normal">Maksimal <?= $maksUnit ?> unit per produk. Barang di keranjang disimpan <?= (int) config('toko.batas_simpan_keranjang_menit', 30) ?> menit sejak keranjang terakhir diubah.</p>
         <p class="font-caption text-caption text-secondary normal-case tracking-normal">Ongkos kirim dikonfirmasi admin melalui WhatsApp setelah pesanan dibuat.</p>
       </form>
     </div>

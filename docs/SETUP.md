@@ -56,7 +56,9 @@ Di XAMPP Control Panel klik **Start** pada **Apache** dan **MySQL** sampai kedua
 3. Pilih database `toko_abimanyu` → tab **Import** → pilih berkas `backend/database/schema.sql` → **Go/Kirim**.
 4. Ulangi tab **Import** untuk berkas `backend/database/seed.sql` (akun admin awal, 8 kategori, 32 produk contoh).
 
-Hasilnya 9 tabel sesuai rancangan basis data (`PBI-02`): `admin, kategori, produk, foto_produk, pesanan, detail_pesanan, pembayaran, riwayat_pembayaran, riwayat_status_pesanan`.
+Hasilnya 10 tabel: 9 tabel sesuai rancangan basis data (`admin, kategori, produk, foto_produk, pesanan, detail_pesanan, pembayaran, riwayat_pembayaran, riwayat_status_pesanan`) ditambah tabel `keranjang` untuk reservasi stok 30 menit.
+
+> **Memperbarui database lokal versi sebelumnya?** Jalankan `backend/database/migrasi-2026-11-keranjang.sql` di phpMyAdmin (dan `backend/database/migrasi-2026-12-kembali-skpl.sql` bila tabel `detail_pesanan` masih memiliki kolom salinan `namaProduk`).
 
 ---
 

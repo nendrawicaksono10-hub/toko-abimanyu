@@ -19,7 +19,7 @@ $terpakai = count(array_filter($kategori, fn($k) => $k->getJumlahProduk() > 0));
   <section class="xl:col-span-8 kartu overflow-hidden">
     <div class="p-space-lg border-b border-border-warm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div><h2 class="font-headline-sm text-headline-sm text-primary">Daftar Kategori</h2><p class="font-body-sm text-body-sm text-secondary"><?= count($kategori) ?> kategori · <?= $terpakai ?> dipakai produk</p></div>
-      <span class="chip bg-surface-subtle border-border-warm text-secondary"><span class="material-symbols-outlined text-[14px]">shield</span>Hapus kategori terpakai: produk dipindah dulu ke kategori lain</span>
+      <span class="chip bg-surface-subtle border-border-warm text-secondary"><span class="material-symbols-outlined text-[14px]">shield</span>Kategori yang masih dipakai produk tidak dapat dihapus</span>
     </div>
     <div class="overflow-x-auto">
       <table class="tabel min-w-[520px]">
@@ -34,29 +34,11 @@ $terpakai = count(array_filter($kategori, fn($k) => $k->getJumlahProduk() > 0));
                 <div class="flex items-center justify-end gap-2">
                   <!-- BtnUbahKategori -->
                   <a href="<?= e(url('admin/kategori', ['ubah' => $k->getIdKategori()])) ?>" class="btn-sekunder btn-kecil px-3"><span class="material-symbols-outlined text-[16px]">edit</span>Ubah</a>
-                  <!-- BtnHapusKategori -->
-                  <?php if ($k->getJumlahProduk() === 0): ?>
-                  <form method="post" action="<?= e(url('admin/kategori/' . $k->getIdKategori() . '/hapus')) ?>" data-konfirmasi="Hapus kategori &quot;<?= e($k->getNamaKategori()) ?>&quot;?">
+                  <!-- BtnHapusKategori: kategori yang masih dipakai produk ditolak server (MsgKategoriDipakai) -->
+                  <form method="post" action="<?= e(url('admin/kategori/' . $k->getIdKategori() . '/hapus')) ?>" data-konfirmasi="Hapus kategori &quot;<?= e($k->getNamaKategori()) ?>&quot;?<?= $k->getJumlahProduk() > 0 ? ' Kategori ini masih digunakan oleh ' . $k->getJumlahProduk() . ' produk sehingga tidak dapat dihapus.' : '' ?>">
                     <?= csrf_field() ?>
-                    <button class="p-2 rounded-full text-secondary hover:text-error hover:bg-error-container" aria-label="Hapus <?= e($k->getNamaKategori()) ?>"><span class="material-symbols-outlined text-[20px]">delete</span></button>
+                    <button class="p-2 rounded-full text-secondary hover:text-error hover:bg-error-container" aria-label="Hapus <?= e($k->getNamaKategori()) ?>" title="<?= $k->getJumlahProduk() > 0 ? 'Masih dipakai ' . $k->getJumlahProduk() . ' produk' : 'Hapus kategori' ?>"><span class="material-symbols-outlined text-[20px]">delete</span></button>
                   </form>
-                  <?php else: ?>
-                  <!-- Kategori masih dipakai: pindahkan produknya ke kategori lain, lalu hapus -->
-                  <details class="relative">
-                    <summary class="list-none cursor-pointer p-2 rounded-full text-secondary hover:text-error hover:bg-error-container" aria-label="Hapus <?= e($k->getNamaKategori()) ?>" title="Pindahkan <?= $k->getJumlahProduk() ?> produk lalu hapus"><span class="material-symbols-outlined text-[20px]">delete</span></summary>
-                    <form method="post" action="<?= e(url('admin/kategori/' . $k->getIdKategori() . '/hapus')) ?>" class="absolute right-0 top-full mt-2 z-20 w-72 kartu shadow-modal p-space-md flex flex-col gap-3 text-left" data-konfirmasi="Pindahkan <?= $k->getJumlahProduk() ?> produk lalu hapus kategori &quot;<?= e($k->getNamaKategori()) ?>&quot;?">
-                      <?= csrf_field() ?>
-                      <p class="font-body-sm text-body-sm text-secondary">"<?= e($k->getNamaKategori()) ?>" masih dipakai <?= $k->getJumlahProduk() ?> produk. Pindahkan produk tersebut ke:</p>
-                      <select name="pindahKe" required class="input py-2">
-                        <option value="">Pilih kategori tujuan</option>
-                        <?php foreach ($kategori as $lain): if ($lain->getIdKategori() === $k->getIdKategori()) continue; ?>
-                          <option value="<?= $lain->getIdKategori() ?>"><?= e($lain->getNamaKategori()) ?></option>
-                        <?php endforeach; ?>
-                      </select>
-                      <button class="btn-bahaya btn-kecil w-full"><span class="material-symbols-outlined text-[16px]">delete</span>Pindahkan &amp; Hapus</button>
-                    </form>
-                  </details>
-                  <?php endif; ?>
                 </div>
               </td>
             </tr>

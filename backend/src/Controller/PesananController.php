@@ -12,13 +12,14 @@ use App\Core\Validator;
 use App\Entity\DetailPesanan;
 use App\Entity\Pesanan;
 use App\Repository\DetailPesananRepository;
+use App\Repository\KeranjangRepository;
 use App\Repository\PesananRepository;
 use App\Repository\ProdukRepository;
 
 /**
- * PesananController (Progres Sprint 3)
+ * PesananController (Progres Sprint 3 — SKPL Revisi D + Keranjang Reservasi Stok)
  * - Checkout & validasi pemesanan + persetujuan privasi (PBI-22, PBI-54)
- * - Simpan pesanan & kurangi stok secara atomik dalam transaksi (PBI-23)
+ * - Simpan pesanan & kosongkan reservasi keranjang dalam satu transaksi (PBI-23)
  * - Halaman konfirmasi pesanan ORD-nnnnnn & anti-spam (PBI-24, PBI-25)
  * - Tautan WhatsApp ke admin (PBI-26)
  */
@@ -29,12 +30,14 @@ class PesananController
     private PesananRepository $pesananRepo;
     private DetailPesananRepository $detailRepo;
     private ProdukRepository $produkRepo;
+    private KeranjangRepository $keranjangRepo;
 
     public function __construct()
     {
         $this->pesananRepo = new PesananRepository();
         $this->detailRepo = new DetailPesananRepository();
         $this->produkRepo = new ProdukRepository();
+        $this->keranjangRepo = new KeranjangRepository();
     }
 
     /** GET /checkout - UI-2 Form Data Pemesanan. */
@@ -46,7 +49,7 @@ class PesananController
             Response::redirect('/keranjang');
         }
         if ($isi['adaMasalah']) {
-            Session::flash('gagal', 'Ada produk di keranjang yang tidak tersedia atau stoknya tidak mencukupi. Perbarui keranjang sebelum checkout.');
+            Session::flash('gagal', 'Ada produk di keranjang yang sedang tidak tersedia. Hapus produk tersebut sebelum checkout.');
             Response::redirect('/keranjang');
         }
         Response::view('pelanggan/checkout/form', [
@@ -90,7 +93,7 @@ class PesananController
         return kodePesanan($id);
     }
 
-    /** POST /checkout - Algoritma #2 Membuat Pesanan dan Mengurangi Stok Otomatis. */
+    /** POST /checkout - Simpan pesanan dari reservasi keranjang dalam satu transaksi. */
     public function buatPesanan(): void
     {
         $data = $_POST;
@@ -129,29 +132,26 @@ class PesananController
         }
         $kontak = (string) normalisasiKontak($v->value('kontak'));
 
-        // Pemeriksaan awal stok & ketersediaan dari basis data
-        $item = KeranjangController::keranjang();
-        if (!$item) {
-            Session::flash('gagal', 'Keranjang belanja kosong.');
-            Response::redirect('/keranjang');
-        }
-        ksort($item); // urutkan berdasarkan idProduk untuk menghindari deadlock
-        $produk = $this->produkRepo->getHargaByIds(array_keys($item));
-        foreach ($item as $id => $jumlah) {
-            $p = $produk[$id] ?? null;
-            if ($p === null || !$p->getAktif() || $jumlah > $p->getStok() || $jumlah < 1) {
-                $nama = $p ? $p->getNama() : 'Salah satu produk';
-                Session::flash('gagal', 'Pesanan gagal: stok tidak mencukupi atau produk tidak tersedia (' . $nama . '). Silakan perbarui keranjang.');
-                Response::redirect('/keranjang');
-            }
-        }
-
-        $total = $this->hitungTotalOtomatis($item, $produk);
-
-        // Satu transaksi basis data: simpan pesanan + detail + kurangi stok atomik (PBI-23)
+        // Satu transaksi basis data. Stok TIDAK dikurangi lagi di sini karena
+        // sudah direservasi secara atomik saat barang dimasukkan ke keranjang.
+        $idSesi = KeranjangController::idSesi();
         $pdo = \App\Core\Database::get();
         try {
-            $pdo->beginTransaction();
+            $this->keranjangRepo->beginTransaction();
+
+            $item = $this->keranjangRepo->findBySesiForUpdate($idSesi);
+            $tidakTersedia = array_filter($item, fn($b) => !$b['aktif']);
+            if (!$item || $tidakTersedia) {
+                $this->keranjangRepo->rollback();
+                Session::flash('gagal', 'Waktu simpan keranjang habis atau produk tidak tersedia. Silakan periksa kembali keranjang Anda.');
+                Response::redirect('/keranjang');
+            }
+
+            $total = 0.0;
+            foreach ($item as $b) {
+                $total += $b['harga'] * $b['jumlah'];
+            }
+            $total = round($total, 2);
 
             $pesanan = new Pesanan();
             $pesanan->setNamaPelanggan($v->value('nama'));
@@ -161,25 +161,17 @@ class PesananController
             $pesanan->setTotalHarga($total);
             $idPesanan = $this->pesananRepo->save($pesanan);
 
-            foreach ($item as $id => $jumlah) {
+            foreach ($item as $b) {
                 $d = new DetailPesanan();
                 $d->setIdPesanan($idPesanan);
-                $d->setIdProduk($id);
-                $d->setNamaProduk($produk[$id]->getNama());
-                $d->setNamaKategori($produk[$id]->getNamaKategori());
-                $d->setJumlah($jumlah);
-                $d->hitungSubtotal($produk[$id]->getHarga());
+                $d->setIdProduk($b['idProduk']);
+                $d->setJumlah($b['jumlah']);
+                $d->hitungSubtotal($b['harga']);
                 $this->detailRepo->save($d);
             }
 
-            foreach ($item as $id => $jumlah) {
-                if (!$this->produkRepo->kurangiStokAtomik($id, $jumlah)) {
-                    $pdo->rollBack();
-                    Session::flash('gagal', 'Pesanan gagal: stok "' . $produk[$id]->getNama() . '" tidak mencukupi untuk jumlah yang diminta. Silakan perbarui keranjang.');
-                    Response::redirect('/keranjang');
-                }
-            }
-            $pdo->commit();
+            $this->keranjangRepo->hapusBySesi($idSesi);
+            $this->keranjangRepo->commit();
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -191,7 +183,6 @@ class PesananController
         }
 
         $limiter->catat();
-        KeranjangController::kosongkan();
         AksesPesanan::beri($idPesanan, $kontak);
         Session::set('pesanan_terakhir', $idPesanan);
         Session::set('metode_pesanan_' . $idPesanan, $v->value('metode'));

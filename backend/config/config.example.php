@@ -47,6 +47,13 @@ return [
         'batas_pesanan'           => 3,   // FR-31: maks. pesanan ...
         'batas_pesanan_menit'     => 10,  // ... per 10 menit per sesi/alamat IP
         'maks_ukuran_unggah_mb'   => 2,   // FR-28, FR-33
+
+        // Keranjang dengan reservasi stok (stok berkurang saat barang masuk keranjang)
+        'batas_simpan_keranjang_menit' => 30, // BATAS_SIMPAN_KERANJANG_MENIT (untuk uji boleh 2)
+        'maks_unit_per_produk'         => 5,  // MAKS_UNIT_PER_PRODUK di keranjang
+        'maks_aksi_keranjang'          => 30, // MAKS_AKSI_KERANJANG ...
+        'maks_aksi_keranjang_menit'    => 10, // ... per 10 menit per sesi/alamat IP
+        'session_gc_maxlifetime'       => 7200, // detik; minimal 2 jam agar ID sesi tidak hilang sebelum waktu simpan habis
     ],
 
     // Nomor WhatsApp admin: format internasional tanpa tanda plus (FR-09)

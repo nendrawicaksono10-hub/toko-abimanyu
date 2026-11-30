@@ -1,11 +1,11 @@
 # Toko Abimanyu — Website E-Commerce & Sistem Rekomendasi Produk (Progres Sprint 1–3)
 
-Implementasi dokumen **SKPL-DPPL SKPL-0001 Revisi C** (Website E-Commerce & Sistem Rekomendasi Produk UMKM Perabotan Rumah) pada tahap penyelesaian **Sprint 1 hingga Sprint 3**.
+Implementasi dokumen **SKPL-DPPL SKPL-0001 Revisi D** (Website E-Commerce & Sistem Rekomendasi Produk UMKM Perabotan Rumah) pada tahap penyelesaian **Sprint 1 hingga Sprint 3**.
 
 | Lapisan    | Teknologi |
 |------------|-----------|
 | Backend    | PHP 8.1+ native (tanpa framework), PDO + prepared statement, pola **Boundary – Controller – Repository – Entity** |
-| Basis data | MySQL 8.0 / MariaDB 10.4+ (InnoDB, utf8mb4) — 9 tabel sesuai kamus data |
+| Basis data | MySQL 8.0 / MariaDB 10.4+ (InnoDB, utf8mb4) — 10 tabel (9 sesuai kamus data + `keranjang`) |
 | Frontend   | HTML (template PHP) + **Tailwind CSS v4** (dikompilasi jadi 1 file CSS) + JavaScript murni |
 
 > **Mulai cepat (XAMPP, tanpa Composer / Node.js):**
@@ -33,12 +33,12 @@ Implementasi dokumen **SKPL-DPPL SKPL-0001 Revisi C** (Website E-Commerce & Sist
   - Halaman beranda (produk unggulan & kategori populer), katalog produk aktif, detail produk, pencarian produk, dan filter per kategori.
   - Ubah password admin dengan verifikasi password lama & penyimpanan hash.
 - **Sprint 3 — Stok, Keranjang & Checkout (`PBI-18` s.d. `PBI-26`, `PBI-52` s.d. `PBI-54`):**
-  - Manajemen stok produk admin + peringatan stok menipis berdasarkan ambang konfigurasi (`ambang_stok_menipis = 5`).
+  - Manajemen stok produk admin (`Stok Tersedia` + kolom `Di Keranjang`) + peringatan stok menipis berdasarkan ambang konfigurasi (`ambang_stok_menipis = 5`). Form ubah produk tidak menimpa stok tersedia.
   - Pengelolaan atribut rekomendasi (`ruangan`, `gaya`, `material`, `ukuran`, dan dimensi P × L × T) pada form produk & halaman `/admin/atribut`.
-  - Fitur nonaktifkan/aktifkan kembali produk (`PBI-52`).
+  - Fitur nonaktifkan/aktifkan kembali produk (`PBI-52`); produk berriwayat pesanan & kategori terpakai tidak dapat dihapus sesuai SKPL Revisi D.
   - Pagination (12 produk/halaman di katalog, 20 baris/halaman di admin) & urutan katalog (`Terbaru`, `Harga Termurah`, `Harga Termahal`) (`PBI-53`).
-  - Keranjang belanja berbasis Session PHP dengan validasi harga & stok dari database.
-  - Form checkout + pilihan metode pembayaran (`Transfer Bank`, `QRIS`, `COD`), persetujuan Kebijakan Privasi & normalisasi format nomor WA (`PBI-54`), anti-spam (honeypot, CSRF, token sekali pakai, rate limiter), transaksi atomik pengurangan stok (`BEGIN/COMMIT/ROLLBACK`), halaman konfirmasi kode `ORD-nnnnnn`, dan tombol konfirmasi WhatsApp otomatis.
+  - Keranjang belanja dengan **reservasi stok 30 menit** di tabel `keranjang` (maks. 5 unit/produk, maks. 30 aksi/10 menit, pelepasan otomatis saat kedaluwarsa di `bootstrap.php` + cron opsional `backend/cron/lepas-reservasi.php`; detail di **[docs/KERANJANG-RESERVASI.md](docs/KERANJANG-RESERVASI.md)**).
+  - Form checkout + pilihan metode pembayaran (`Transfer Bank`, `QRIS`, `COD`), persetujuan Kebijakan Privasi & normalisasi format nomor WA (`PBI-54`), anti-spam (honeypot, CSRF, token sekali pakai, rate limiter), transaksi atomik konversi reservasi keranjang menjadi pesanan (`BEGIN/COMMIT/ROLLBACK`), halaman konfirmasi kode `ORD-nnnnnn`, dan tombol konfirmasi WhatsApp otomatis.
 
 ### Direncanakan pada Sprint Berikutnya (Sprint 4 – Sprint 6)
 - **Sprint 4:** Pencatatan pembayaran otomatis (`PBI-27`), halaman instruksi & unggah bukti bayar (`PBI-28`–`PBI-30`), manajemen pesanan admin & cek status pelanggan (`PBI-31`–`PBI-34`, `PBI-55`–`PBI-56`).
@@ -67,13 +67,17 @@ toko-abimanyu/
 │   ├── config/
 │   │   ├── config.example.php   ← templat konfigurasi
 │   │   └── config.php           ← konfigurasi bawaan XAMPP
+│   ├── cron/
+│   │   └── lepas-reservasi.php  ← cron opsional pelepasan reservasi keranjang kedaluwarsa
 │   ├── database/
-│   │   ├── schema.sql           ← DDL 9 tabel + indeks (PBI-02)
-│   │   └── seed.sql             ← data awal: admin, 8 kategori, 32 produk contoh
+│   │   ├── schema.sql           ← DDL 10 tabel + indeks (9 tabel SKPL + keranjang)
+│   │   ├── seed.sql             ← data awal: admin, 8 kategori, 32 produk contoh
+│   │   ├── migrasi-2026-11-keranjang.sql    ← migrasi tabel keranjang (untuk DB lama)
+│   │   └── migrasi-2026-12-kembali-skpl.sql ← migrasi detail_pesanan kembali ke SKPL Revisi D
 │   ├── src/
 │   │   ├── Core/                ← Router, Database, Session, Csrf, Validator, ImageUploader, Paginator, RateLimiter, ...
 │   │   ├── Entity/              ← Admin, Kategori, Produk, Pesanan, DetailPesanan
-│   │   ├── Repository/          ← AdminRepository, KategoriRepository, ProdukRepository, PesananRepository, DetailPesananRepository
+│   │   ├── Repository/          ← AdminRepository, KategoriRepository, ProdukRepository, KeranjangRepository, PesananRepository, DetailPesananRepository
 │   │   └── Controller/          ← AuthController, ProdukController, StokController, KeranjangController, PesananController
 │   ├── storage/
 │   │   ├── bukti/               ← disiapkan untuk Sprint 4
@@ -109,7 +113,8 @@ toko-abimanyu/
 │
 ├── docs/
 │   ├── SETUP.md                 ← panduan instalasi lokal (XAMPP & PHP built-in server)
-│   └── FITUR-DAN-KERUNUTAN.md   ← peta PBI/FR/NFR Sprint 1–3 → file kode
+│   ├── FITUR-DAN-KERUNUTAN.md   ← peta PBI/FR/NFR Sprint 1–3 → file kode
+│   └── KERANJANG-RESERVASI.md   ← dokumentasi & skenario uji keranjang reservasi stok
 ├── .editorconfig
 ├── .gitattributes
 ├── .gitignore

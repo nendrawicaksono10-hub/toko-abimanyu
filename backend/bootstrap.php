@@ -53,4 +53,11 @@ if (PHP_SAPI !== 'cli') {
         header('Strict-Transport-Security: max-age=31536000');
     }
     Session::start();
+
+    // Lepas reservasi keranjang yang waktu simpannya habis (stok dikembalikan tepat satu kali).
+    try {
+        (new App\Controller\KeranjangController())->lepasReservasiKedaluwarsa();
+    } catch (\Throwable $e) {
+        ErrorHandler::log($e);
+    }
 }

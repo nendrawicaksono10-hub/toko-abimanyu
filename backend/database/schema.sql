@@ -1,13 +1,14 @@
 -- =====================================================================
--- Toko Abimanyu - Skema Basis Data (SKPL-0001 Revisi C, subbab 4.6)
+-- Toko Abimanyu - Skema Basis Data (SKPL-0001 Revisi D, subbab 4.6)
 -- MySQL 8.0 / MariaDB 10.4+ | Engine InnoDB | utf8mb4_unicode_ci
--- Sembilan tabel: kategori, produk, foto_produk, pesanan, detail_pesanan,
--- pembayaran, riwayat_pembayaran, riwayat_status_pesanan, admin
+-- Sepuluh tabel: kategori, produk, foto_produk, pesanan, detail_pesanan,
+-- pembayaran, riwayat_pembayaran, riwayat_status_pesanan, keranjang, admin
 -- =====================================================================
 
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS keranjang;
 DROP TABLE IF EXISTS riwayat_status_pesanan;
 DROP TABLE IF EXISTS riwayat_pembayaran;
 DROP TABLE IF EXISTS pembayaran;
@@ -86,22 +87,16 @@ CREATE TABLE pesanan (
 CREATE TABLE detail_pesanan (
   idDetail  INT UNSIGNED NOT NULL AUTO_INCREMENT,
   idPesanan INT UNSIGNED NOT NULL,
-  -- NULL bila produk sudah dihapus admin; riwayat tetap utuh lewat kolom salinan di bawah.
-  idProduk  INT UNSIGNED NULL,
+  idProduk  INT UNSIGNED NOT NULL,
   jumlah    INT UNSIGNED NOT NULL,
   subtotal  DECIMAL(14,2) NOT NULL,
-  -- Salinan (snapshot) data produk saat transaksi, agar riwayat pesanan & laporan
-  -- tidak berubah/hilang ketika produk diubah atau dihapus.
-  namaProduk   VARCHAR(150) NOT NULL DEFAULT '',
-  namaKategori VARCHAR(100) NULL,
-  hargaSatuan  DECIMAL(14,2) NOT NULL DEFAULT 0,
   PRIMARY KEY (idDetail),
   KEY idx_detail_produk (idProduk),
   CONSTRAINT chk_detail_jumlah CHECK (jumlah > 0),
   CONSTRAINT fk_detail_pesanan FOREIGN KEY (idPesanan)
     REFERENCES pesanan (idPesanan) ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT fk_detail_produk FOREIGN KEY (idProduk)
-    REFERENCES produk (idProduk) ON DELETE SET NULL ON UPDATE CASCADE
+    REFERENCES produk (idProduk) ON DELETE RESTRICT ON UPDATE CASCADE  -- FR-13: produk berriwayat tidak dapat dihapus
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabel 4.16 Kamus Data - pembayaran (1:1 dengan pesanan)
@@ -152,6 +147,24 @@ CREATE TABLE riwayat_status_pesanan (
   KEY idx_riwayat_status (idPesanan, waktu),
   CONSTRAINT fk_riwayat_status_pesanan FOREIGN KEY (idPesanan)
     REFERENCES pesanan (idPesanan) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Keranjang belanja dengan reservasi stok (revisi November 2026).
+-- idSesi = session_id() pelanggan. Stok langsung dikurangi saat barang masuk keranjang;
+-- baris yang melewati kolom kedaluwarsa dilepas (stok dikembalikan) oleh lepasReservasiKedaluwarsa().
+-- Akibatnya produk.stok berarti STOK TERSEDIA = stok fisik - unit yang sedang ada di keranjang.
+CREATE TABLE keranjang (
+  idKeranjang INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  idSesi VARCHAR(128) NOT NULL,
+  idProduk INT UNSIGNED NOT NULL,
+  jumlah INT UNSIGNED NOT NULL,
+  kedaluwarsa DATETIME NOT NULL,
+  PRIMARY KEY (idKeranjang),
+  UNIQUE KEY uq_keranjang_sesi_produk (idSesi, idProduk),
+  KEY idx_keranjang_kedaluwarsa (kedaluwarsa),
+  CONSTRAINT chk_keranjang_jumlah CHECK (jumlah > 0),
+  CONSTRAINT fk_keranjang_produk FOREIGN KEY (idProduk)
+    REFERENCES produk (idProduk) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Tabel 4.15 Kamus Data - admin

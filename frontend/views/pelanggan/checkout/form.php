@@ -108,6 +108,9 @@ $metode = [
         <span class="font-body-sm text-body-sm text-secondary">Total Pembayaran</span>
         <span class="angka text-[24px] leading-tight font-bold text-ink"><?= rupiah($isi['total']) ?></span>
       </div>
+      <?php if (!empty($isi['kedaluwarsa'])): ?>
+        <p class="flex items-center gap-1.5 font-caption text-[12px] text-warning normal-case tracking-normal"><span class="material-symbols-outlined text-[16px]">timer</span>Barang disimpan sampai pukul <?= e(date('H.i', strtotime($isi['kedaluwarsa']))) ?> WIB.</p>
+      <?php endif; ?>
       <p class="font-caption text-caption text-secondary normal-case tracking-normal">Total dihitung ulang dari harga terkini saat pesanan dibuat dan belum termasuk ongkos kirim.</p>
 
       <!-- ChkPersetujuan -->

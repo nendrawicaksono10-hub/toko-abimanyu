@@ -57,7 +57,7 @@ $ambang = (int) config('toko.ambang_stok_menipis', 5);
                   <button class="btn-sekunder btn-kecil px-3" title="<?= $p->getAktif() ? 'Sembunyikan dari katalog' : 'Tampilkan kembali di katalog' ?>"><?= $p->getAktif() ? 'Nonaktifkan' : 'Aktifkan' ?></button>
                 </form>
                 <!-- BtnHapusProduk -->
-                <form method="post" action="<?= e(url('admin/produk/' . $p->getIdProduk() . '/hapus')) ?>" data-konfirmasi="Hapus produk &quot;<?= e($p->getNama()) ?>&quot;? Produk yang sudah pernah dipesan tidak dapat dihapus dan perlu dinonaktifkan.">
+                <form method="post" action="<?= e(url('admin/produk/' . $p->getIdProduk() . '/hapus')) ?>" data-konfirmasi="Hapus produk &quot;<?= e($p->getNama()) ?>&quot;? Produk yang sudah pernah dipesan tidak dapat dihapus; nonaktifkan saja.">
                   <?= csrf_field() ?>
                   <button class="p-2 rounded-full text-secondary hover:text-error hover:bg-error-container" aria-label="Hapus <?= e($p->getNama()) ?>"><span class="material-symbols-outlined text-[20px]">delete</span></button>
                 </form>

@@ -15,6 +15,10 @@ final class Session
         }
         ini_set('session.use_strict_mode', '1');
         ini_set('session.use_only_cookies', '1');
+        // ID sesi dipakai sebagai pemilik keranjang: jangan sampai dibersihkan GC sebelum waktu simpan habis.
+        $gc = max(7200, (int) Config::get('toko.session_gc_maxlifetime', 7200),
+            60 * (int) Config::get('toko.batas_simpan_keranjang_menit', 30) * 2);
+        ini_set('session.gc_maxlifetime', (string) $gc);
         session_name('ABIMANYUSESSID');
         session_set_cookie_params([
             'lifetime' => 0,

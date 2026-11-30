@@ -6,8 +6,16 @@
 try {
     $ambangStok = (int) config('toko.ambang_stok_menipis', 5);
     $badgeStok = count((new \App\Repository\ProdukRepository())->getStokMenipis($ambangStok));
+    $pdoCek = \App\Core\Database::get();
+    $perluMigrasiSkpl = (bool) $pdoCek->query(
+        "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detail_pesanan' AND COLUMN_NAME = 'namaProduk'"
+    )->fetchColumn();
+    $perluMigrasiKeranjang = !(bool) $pdoCek->query(
+        "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'keranjang'"
+    )->fetchColumn();
 } catch (\Throwable) {
     $badgeStok = 0;
+    $perluMigrasiSkpl = $perluMigrasiKeranjang = false;
 }
 $grup = [
     'Katalog & Inventaris' => [
@@ -88,6 +96,15 @@ $link = function (string $path, string $label, string $ikon, bool $exact, int $b
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-warning-container border border-warning-container text-warning" role="alert">
           <p class="flex items-start gap-2 font-body-sm text-body-sm"><span class="material-symbols-outlined text-[20px]">gpp_maybe</span><span><strong>Keamanan:</strong> akun ini masih memakai password bawaan instalasi. Segera ganti agar panel admin tidak dapat dimasuki orang lain.</span></p>
           <a href="<?= e(url('admin/password')) ?>" class="btn-primer btn-kecil shrink-0">Ganti Password</a>
+        </div>
+      <?php endif; ?>
+      <?php if (!empty($perluMigrasiKeranjang) || !empty($perluMigrasiSkpl)): ?>
+        <div class="flex items-start gap-2 px-4 py-3 rounded-2xl bg-error-container border border-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
+          <span class="material-symbols-outlined text-[20px]">database</span><span><strong>Basis data belum diperbarui.</strong> Jalankan di phpMyAdmin:
+            <?php if (!empty($perluMigrasiKeranjang)): ?><code>backend/database/migrasi-2026-11-keranjang.sql</code><?php endif; ?>
+            <?php if (!empty($perluMigrasiKeranjang) && !empty($perluMigrasiSkpl)): ?> dan <?php endif; ?>
+            <?php if (!empty($perluMigrasiSkpl)): ?><code>backend/database/migrasi-2026-12-kembali-skpl.sql</code><?php endif; ?>.
+            Sebelum itu, keranjang dan checkout dapat gagal.</span>
         </div>
       <?php endif; ?>
       <?= \App\Core\View::partial('partials/flash') ?>

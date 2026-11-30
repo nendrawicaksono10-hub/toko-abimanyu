@@ -1,11 +1,12 @@
 <?php
 /**
- * Layout panel admin (sidebar hijau tua + topbar) — Progres Sprint 1–3:
- * Produk, Kategori, Stok (dengan badge stok menipis), Atribut Rekomendasi, Ubah Password, Logout.
+ * Layout panel admin (sidebar hijau tua + topbar) — Progres Sprint 1–4:
+ * Produk, Kategori, Stok (badge stok menipis), Atribut Rekomendasi, Pesanan (badge pesanan baru), Ubah Password, Logout.
  */
 try {
     $ambangStok = (int) config('toko.ambang_stok_menipis', 5);
     $badgeStok = count((new \App\Repository\ProdukRepository())->getStokMenipis($ambangStok));
+    $badgePesanan = (new \App\Repository\PesananRepository())->hitungPesananBaru();
     $pdoCek = \App\Core\Database::get();
     $perluMigrasiSkpl = (bool) $pdoCek->query(
         "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detail_pesanan' AND COLUMN_NAME = 'namaProduk'"
@@ -14,7 +15,7 @@ try {
         "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'keranjang'"
     )->fetchColumn();
 } catch (\Throwable) {
-    $badgeStok = 0;
+    $badgeStok = $badgePesanan = 0;
     $perluMigrasiSkpl = $perluMigrasiKeranjang = false;
 }
 $grup = [
@@ -23,6 +24,9 @@ $grup = [
         ['/admin/kategori', 'Kategori', 'category', false, 0],
         ['/admin/stok', 'Stok', 'inventory_2', false, $badgeStok],
         ['/admin/atribut', 'Atribut Rekomendasi', 'auto_awesome', false, 0],
+    ],
+    'Transaksi' => [
+        ['/admin/pesanan', 'Pesanan', 'local_shipping', false, $badgePesanan],
     ],
 ];
 $link = function (string $path, string $label, string $ikon, bool $exact, int $badge): string {

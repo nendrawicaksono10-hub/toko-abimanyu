@@ -1,8 +1,8 @@
-# Peta Backlog Sprint 1–3 & Kerunutan SKPL → Kode
+# Peta Backlog Sprint 1–4 & Kerunutan SKPL → Kode
 
 Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository/`, `V/` = `frontend/views/`.
 
-## Backlog Selesai (Sprint 1 – Sprint 3)
+## Backlog Selesai (Sprint 1 – Sprint 4)
 
 | PBI | Sprint | FR/NFR | Fitur | Berkas Utama |
 |---|---|---|---|---|
@@ -34,9 +34,19 @@ Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository
 | PBI-52 | Sprint 3 | FR-13, FR-42 | Nonaktifkan & aktifkan kembali produk | `C/ProdukController::ubahStatusAktif`, `hapus`, `R/ProdukRepository::updateAktif` |
 | PBI-53 | Sprint 3 | FR-02, FR-44, NFR-07 | Pagination (12 katalog / 20 admin) & urutan katalog daftar putih | `backend/src/Core/Paginator.php`, `R/ProdukRepository::URUTAN`, `V/partials/pagination.php` |
 | PBI-54 | Sprint 3 | FR-41, FR-08 | Persetujuan Kebijakan Privasi & normalisasi format nomor WA | `C/PesananController::kebijakanPrivasi`, `normalisasiKontak()`, `V/pelanggan/halaman/kebijakan-privasi.php` |
+| PBI-27 | Sprint 4 | FR-37 | Membuat data pembayaran otomatis (`Belum Dibayar`) saat checkout | `C/PesananController::buatPesanan`, `R/PembayaranRepository::simpanAwal`, `Entity/Pembayaran.php` |
+| PBI-28 | Sprint 4 | FR-32, FR-34 | Halaman instruksi pembayaran (Transfer Bank, QRIS, COD) | `C/PembayaranController::getInstruksi`, `siapkanInstruksi`, `V/pelanggan/pembayaran/index.php`, `V/partials/instruksi-pembayaran.php` |
+| PBI-29 | Sprint 4 | FR-33 | Unggah bukti pembayaran pelanggan (non-COD, validasi tipe/ukuran) | `C/PembayaranController::formKonfirmasi`, `konfirmasiPembayaran`, `V/pelanggan/pembayaran/konfirmasi.php`, `V/partials/form-konfirmasi.php` |
+| PBI-30 | Sprint 4 | FR-39 | Riwayat bukti pembayaran (tidak menimpa riwayat lama) | `R/PembayaranRepository::simpanRiwayat`, `findRiwayat`, `Entity/RiwayatPembayaran.php`, `V/partials/riwayat-pembayaran.php` |
+| PBI-31 | Sprint 4 | FR-16 | Daftar & detail pesanan untuk admin | `C/PesananController::getSemuaPesanan`, `detail`, `getDetailPesanan`, `R/PesananRepository::findAll`, `V/admin/pesanan/index.php` |
+| PBI-32 | Sprint 4 | FR-17 | Ubah status pesanan admin sesuai Tabel 4.10 (transaksi + `FOR UPDATE`) | `C/PesananController::updateStatus`, `validasiTransisi`, `R/PesananRepository::findStatusForUpdate`, `updateStatus` |
+| PBI-33 | Sprint 4 | FR-08, FR-34 | Cek status pesanan pelanggan (ID pesanan + kontak WA) | `C/PesananController::formCekStatus`, `cekStatus`, `lihatStatus`, `R/PesananRepository::findByIdDanKontak`, `V/pelanggan/cek-status/index.php` |
+| PBI-34 | Sprint 4 | FR-38 | Aturan pesanan non-COD baru boleh Diproses setelah pembayaran Lunas | `C/PesananController::updateStatus`, `getDetailPesanan`, `V/admin/pesanan/index.php` |
+| PBI-35 | Sprint 4 | NFR-03 | Uji pesanan & reservasi stok bersamaan tanpa stok negatif / data parsial | `docs/KERANJANG-RESERVASI.md`, transaksi `BEGIN/COMMIT/ROLLBACK` + `FOR UPDATE` |
+| PBI-55 | Sprint 4 | FR-43 | Batas waktu pembayaran 24 jam & penanda *Lewat batas bayar* | `C/PembayaranController::siapkanInstruksi`, `R/PesananRepository::hitungLewatBatas`, `V/admin/pesanan/index.php` |
+| PBI-56 | Sprint 4 | FR-47 | Riwayat perubahan status pesanan (linimasa admin & pelanggan) | `R/PesananRepository::simpanRiwayatStatus`, `findRiwayatStatus`, `Entity/RiwayatStatusPesanan.php`, `V/admin/pesanan/index.php`, `V/pelanggan/cek-status/index.php` |
 
-## Backlog Berikutnya (Sprint 4 – Sprint 6 — Belum Diimplementasikan)
+## Backlog Berikutnya (Sprint 5 – Sprint 6 — Belum Diimplementasikan)
 
-- **Sprint 4:** `PBI-27`–`PBI-35`, `PBI-55`, `PBI-56` (Pembayaran otomatis, instruksi & unggah bukti pembayaran, riwayat bukti, kelola pesanan admin, cek status pelanggan, batas waktu bayar 24 jam, linimasa status).
 - **Sprint 5:** `PBI-36`–`PBI-42`, `PBI-57` (Verifikasi pembayaran admin, pengembalian stok saat batal, mesin rekomendasi rule-based, dashboard admin, galeri 5 foto produk, pengujian keamanan).
 - **Sprint 6:** `PBI-43`–`PBI-51`, `PBI-58` (Laporan penjualan + ekspor PDF/Excel, optimasi performa, pengujian menyeluruh & SUS, backup otomatis, deployment hosting).

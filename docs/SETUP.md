@@ -1,4 +1,4 @@
-# Panduan Setup Toko Abimanyu (Progres Sprint 1–3)
+# Panduan Setup Toko Abimanyu (Progres Sprint 1–4)
 
 Dokumen ini menjelaskan langkah instalasi dan pengujian website **Toko Abimanyu** di komputer lokal (XAMPP atau server bawaan PHP).
 
@@ -83,18 +83,19 @@ Sesuaikan juga bila diperlukan:
 
 ---
 
-## 7. Buka & uji fitur Sprint 1–3
+## 7. Buka & uji fitur Sprint 1–4
 
 | Halaman | URL |
 |---|---|
 | Toko (pelanggan) | `http://localhost/toko-abimanyu/` |
+| Cek status pesanan | `http://localhost/toko-abimanyu/cek-status` |
 | Panel admin | `http://localhost/toko-abimanyu/admin/login` |
 
 Login admin awal: **`admin` / `Abimanyu#2026`**.
 
-Alur pengujian Sprint 1–3:
-1. **Pelanggan:** Beranda → Katalog (cari, filter kategori, urutkan, pindah halaman) → Detail Produk → **Tambah ke Keranjang** → **Keranjang** (ubah jumlah/hapus) → **Checkout** (isi data, pilih metode bayar, centang Kebijakan Privasi) → **Buat Pesanan** → muncul kode `ORD-nnnnnn` & tombol konfirmasi WhatsApp, stok produk berkurang otomatis.
-2. **Admin:** Login → **Produk** (tambah + unggah foto utama, ubah, nonaktifkan/aktifkan, hapus) → **Kategori** (tambah/ubah/hapus) → **Stok** (perbarui stok & lihat peringatan stok menipis) → **Atribut Rekomendasi** → **Ubah Password** → **Logout**.
+Alur pengujian Sprint 1–4:
+1. **Pelanggan:** Beranda → Katalog (cari, filter kategori, urutkan, pindah halaman) → Detail Produk → **Tambah ke Keranjang** (stok langsung tereservasi 30 menit) → **Keranjang** → **Checkout** → **Buat Pesanan** → **Lanjut ke Pembayaran** → **Saya Sudah Membayar** (unggah bukti JPG/PNG/WebP ≤ 2 MB) → lihat riwayat bukti → **Cek Status** dengan kode `ORD-nnnnnn` + nomor WA → lihat status pesanan, pembayaran, & linimasa.
+2. **Admin:** Login → **Produk** (tambah + foto utama, ubah, nonaktifkan/aktifkan, hapus) → **Kategori** → **Stok** (stok tersedia, kolom *Di Keranjang*, peringatan stok menipis) → **Atribut Rekomendasi** → **Pesanan** (filter status, penanda *Lewat batas bayar*, detail pesanan, linimasa status, ubah status sesuai alur & aturan non-COD wajib Lunas) → **Ubah Password** → **Logout**.
 
 ---
 

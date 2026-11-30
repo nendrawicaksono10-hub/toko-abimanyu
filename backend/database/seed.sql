@@ -51,3 +51,61 @@ INSERT INTO produk (idProduk, idKategori, nama, ruangan, gaya, material, ukuran,
   (30, 1, 'Kursi Kerja Kayu Ergonomis', 'Ruang Kerja', 'Modern', 'Kayu & Besi', 'Kecil', 55, 55, 95, 730000, 16, 'Kursi Kerja Kayu Ergonomis untuk ruang kerja bergaya modern, memadukan rangka besi kokoh dengan permukaan kayu solid. Dimensi 55 x 55 x 95 cm.', NULL, 1),
   (31, 2, 'Meja Teras Bundar Jati', 'Teras & Taman', 'Rustik', 'Kayu Jati', 'Kecil', 70, 70, 72, 690000, 20, 'Meja Teras Bundar Jati untuk teras & taman bergaya rustik, dibuat dari kayu jati solid pilihan dengan finishing natural doff yang menonjolkan keindahan serat kayu. Dimensi 70 x 70 x 72 cm.', NULL, 1),
   (32, 3, 'Lemari Arsip Klasik Ukir', 'Ruang Kerja', 'Klasik', 'Kayu Jati', 'Besar', 90, 45, 180, 2950000, 2, 'Lemari Arsip Klasik Ukir untuk ruang kerja bergaya klasik, dibuat dari kayu jati solid pilihan dengan finishing natural doff yang menonjolkan keindahan serat kayu. Dimensi 90 x 45 x 180 cm.', NULL, 0);
+
+-- Pesanan contoh (tanggal relatif terhadap waktu import)
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (1, DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), 'Budi Santoso', '6281389021455', 'Jl. Diponegoro No. 42, Menteng, Jakarta Pusat 10310', 'Selesai', 3350000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (1, 1, 2, 900000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (1, 2, 1, 2450000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, namaPengirim, tanggalBayar, buktiUrl, tanggalVerifikasi, alasanPenolakan) VALUES (1, 1, 'Transfer Bank', 'Lunas', 'Budi Santoso', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR)), '62950c811148648df94085f407cceb22.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), NULL);
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (1, 'Budi Santoso', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR)), '62950c811148648df94085f407cceb22.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 1 HOUR), 'Lunas', 'Bukti sesuai mutasi.', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 2 HOUR));
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (1, 'Menunggu Konfirmasi', 'Diproses', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), 'admin');
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (1, 'Diproses', 'Dikirim', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 28 HOUR), 'admin');
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (1, 'Dikirim', 'Selesai', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 20 DAY), INTERVAL 0 HOUR), INTERVAL 52 HOUR), 'admin');
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (2, DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), 'Siti Rahmawati', '6281244556677', 'Jl. Pemuda No. 7, Semarang 50132', 'Selesai', 1299000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (2, 5, 1, 1299000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, namaPengirim, tanggalBayar, buktiUrl, tanggalVerifikasi, alasanPenolakan) VALUES (2, 2, 'QRIS', 'Lunas', 'Siti Rahmawati', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR)), 'baf5d432b4c5ce266148a59b764e8cdc.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), NULL);
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (2, 'Siti Rahmawati', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR)), 'baf5d432b4c5ce266148a59b764e8cdc.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 1 HOUR), 'Lunas', NULL, DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 2 HOUR));
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (2, 'Menunggu Konfirmasi', 'Diproses', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), 'admin');
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (2, 'Diproses', 'Dikirim', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 28 HOUR), 'admin');
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (2, 'Dikirim', 'Selesai', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 15 DAY), INTERVAL 0 HOUR), INTERVAL 52 HOUR), 'admin');
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (3, DATE_SUB(DATE_SUB(NOW(), INTERVAL 12 DAY), INTERVAL 0 HOUR), 'Dian Kusuma', '6285712345678', 'Perum Griya Asri Blok C-3, Kudus 59311', 'Dikirim', 3489000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (3, 6, 1, 2449000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (3, 9, 2, 1040000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, tanggalVerifikasi) VALUES (3, 3, 'COD', 'Belum Dibayar', NULL);
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (3, 'Menunggu Konfirmasi', 'Diproses', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 12 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), 'admin');
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (3, 'Diproses', 'Dikirim', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 12 DAY), INTERVAL 0 HOUR), INTERVAL 28 HOUR), 'admin');
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (4, DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), 'Rizky Pratama', '6281398765432', 'Jl. Kaliurang Km 5, Sleman, Yogyakarta 55281', 'Diproses', 1790000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (4, 12, 1, 890000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (4, 1, 2, 900000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, namaPengirim, tanggalBayar, buktiUrl, tanggalVerifikasi, alasanPenolakan) VALUES (4, 4, 'Transfer Bank', 'Lunas', 'Rizky Pratama', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR)), 'd84a0cc0ee08b7104d4146524638098a.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 5 HOUR), NULL);
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (4, 'Rizky Pratama', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR)), '2b704e7142f640e2531043d943fae6e2.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 1 HOUR), 'Ditolak', 'Nominal transfer kurang dari total.', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 2 HOUR));
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (4, 'Rizky Pratama', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR)), 'd84a0cc0ee08b7104d4146524638098a.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 2 HOUR), 'Lunas', NULL, DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 3 HOUR));
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (4, 'Menunggu Konfirmasi', 'Diproses', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 9 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), 'admin');
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (5, DATE_SUB(DATE_SUB(NOW(), INTERVAL 6 DAY), INTERVAL 0 HOUR), 'Ayu Lestari', '6287812340099', 'Jl. Sudirman No. 88, Bandung 40115', 'Dibatalkan', 1150000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (5, 10, 1, 1150000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, tanggalVerifikasi) VALUES (5, 5, 'Transfer Bank', 'Belum Dibayar', NULL);
+INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (5, 'Menunggu Konfirmasi', 'Dibatalkan', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 6 DAY), INTERVAL 0 HOUR), INTERVAL 4 HOUR), 'admin');
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (6, DATE_SUB(DATE_SUB(NOW(), INTERVAL 3 DAY), INTERVAL 0 HOUR), 'Hendra Wijaya', '6281122334455', 'Jl. Ahmad Yani No. 21, Surabaya 60234', 'Menunggu Konfirmasi', 4850000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (6, 22, 1, 4850000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, tanggalVerifikasi) VALUES (6, 6, 'Transfer Bank', 'Belum Dibayar', NULL);
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (7, DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 2 HOUR), 'Aditya Pratama', '6281389021400', 'Jl. Senopati Dalam II No. 18, Kebayoran Baru, Jakarta Selatan', 'Menunggu Konfirmasi', 3300000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (7, 2, 1, 2450000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (7, 3, 1, 850000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, namaPengirim, tanggalBayar, buktiUrl, tanggalVerifikasi, alasanPenolakan) VALUES (7, 7, 'Transfer Bank', 'Menunggu Verifikasi', 'Aditya Pratama', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 2 HOUR)), '7f4cbc48a227b6a9f91d98cf2b82eab2.png', NULL, NULL);
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (7, 'Aditya Pratama', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 2 HOUR)), '7f4cbc48a227b6a9f91d98cf2b82eab2.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 1 DAY), INTERVAL 2 HOUR), INTERVAL 1 HOUR), 'Menunggu Verifikasi', NULL, NULL);
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (8, DATE_SUB(DATE_SUB(NOW(), INTERVAL 0 DAY), INTERVAL 3 HOUR), 'Maya Anggraini', '6289912345601', 'Jl. Veteran No. 5, Malang 65145', 'Menunggu Konfirmasi', 1350000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (8, 13, 2, 1350000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, namaPengirim, tanggalBayar, buktiUrl, tanggalVerifikasi, alasanPenolakan) VALUES (8, 8, 'QRIS', 'Menunggu Verifikasi', 'Maya Anggraini', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 0 DAY), INTERVAL 3 HOUR)), '24cddfeb33d69fffc10ef4e6493bcc28.png', NULL, NULL);
+INSERT INTO riwayat_pembayaran (idPembayaran, namaPengirim, tanggalBayar, buktiUrl, waktuKirim, hasil, catatanAdmin, waktuVerifikasi) VALUES (8, 'Maya Anggraini', DATE(DATE_SUB(DATE_SUB(NOW(), INTERVAL 0 DAY), INTERVAL 3 HOUR)), '24cddfeb33d69fffc10ef4e6493bcc28.png', DATE_ADD(DATE_SUB(DATE_SUB(NOW(), INTERVAL 0 DAY), INTERVAL 3 HOUR), INTERVAL 1 HOUR), 'Menunggu Verifikasi', NULL, NULL);
+
+INSERT INTO pesanan (idPesanan, tanggal, namaPelanggan, kontak, alamat, status, totalHarga) VALUES (9, DATE_SUB(DATE_SUB(NOW(), INTERVAL 0 DAY), INTERVAL 1 HOUR), 'Fajar Nugroho', '6282133344455', 'Jl. Slamet Riyadi No. 300, Surakarta 57141', 'Menunggu Konfirmasi', 1580000);
+INSERT INTO detail_pesanan (idPesanan, idProduk, jumlah, subtotal) VALUES (9, 14, 4, 1580000);
+INSERT INTO pembayaran (idPembayaran, idPesanan, metode, statusPembayaran, tanggalVerifikasi) VALUES (9, 9, 'COD', 'Belum Dibayar', NULL);
+

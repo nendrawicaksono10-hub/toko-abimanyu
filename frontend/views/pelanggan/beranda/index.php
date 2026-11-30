@@ -93,9 +93,9 @@ $sorotan = $produkUnggulan[0] ?? null;
 <section class="wadah pt-space-3xl">
   <div class="kartu p-space-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
     <?php foreach ([
-        ['chair', 'Perabot Kayu Solid UMKM', 'Pilihan kursi, meja, lemari, dan rak dengan dimensi serta material yang jelas.'],
-        ['inventory_2', 'Stok Terpantau Real-Time', 'Stok diperbarui otomatis saat checkout agar ketersediaan barang selalu akurat.'],
-        ['payments', 'Transfer, QRIS, atau COD', 'Pilih metode pembayaran favorit Anda langsung pada formulir pemesanan.'],
+        ['payments', 'Transfer, QRIS, atau COD', 'Pilih metode pembayaran saat checkout, lalu unggah bukti bayar dengan mudah.'],
+        ['package_2', 'Lacak Pesanan Mandiri', 'Cek status pesanan, linimasa progres, dan pembayaran dengan nomor pesanan & WA.'],
+        ['inventory_2', 'Stok Terpantau Real-Time', 'Reservasi stok keranjang 30 menit menjaga ketersediaan barang tetap akurat.'],
         ['chat', 'Hubungi via WhatsApp', 'Tanyakan produk, ongkos kirim, atau konfirmasi pesanan langsung kepada admin.'],
     ] as [$ikon, $judul, $teks]): ?>
       <div class="flex items-start gap-3">

@@ -5,40 +5,45 @@ use App\Core\AksesPesanan;
 use App\Core\Config;
 use App\Core\Csrf;
 use App\Core\ErrorHandler;
+use App\Core\Paginator;
 use App\Core\RateLimiter;
+use App\Core\Request;
 use App\Core\Response;
 use App\Core\Session;
 use App\Core\Validator;
 use App\Entity\DetailPesanan;
+use App\Entity\Pembayaran;
 use App\Entity\Pesanan;
 use App\Repository\DetailPesananRepository;
 use App\Repository\KeranjangRepository;
+use App\Repository\PembayaranRepository;
 use App\Repository\PesananRepository;
-use App\Repository\ProdukRepository;
 
 /**
- * PesananController (Progres Sprint 3 — SKPL Revisi D + Keranjang Reservasi Stok)
- * - Checkout & validasi pemesanan + persetujuan privasi (PBI-22, PBI-54)
- * - Simpan pesanan & kosongkan reservasi keranjang dalam satu transaksi (PBI-23)
- * - Halaman konfirmasi pesanan ORD-nnnnnn & anti-spam (PBI-24, PBI-25)
- * - Tautan WhatsApp ke admin (PBI-26)
+ * PesananController (Progres Sprint 1–4)
+ * - Checkout & pembuatan data pembayaran otomatis (PBI-22..27, PBI-54)
+ * - Cek status pesanan pelanggan + linimasa status (PBI-33, PBI-56)
+ * - Tautan WhatsApp otomatis (PBI-26)
+ * - Kelola daftar, detail, batas bayar 24 jam, & ubah status pesanan admin (PBI-31, PBI-32, PBI-34, PBI-55, PBI-56)
  */
 class PesananController
 {
-    public const METODE_PEMBAYARAN = ['Transfer Bank', 'QRIS', 'COD'];
-
     private PesananRepository $pesananRepo;
     private DetailPesananRepository $detailRepo;
-    private ProdukRepository $produkRepo;
+    private PembayaranRepository $pembayaranRepo;
     private KeranjangRepository $keranjangRepo;
 
     public function __construct()
     {
         $this->pesananRepo = new PesananRepository();
         $this->detailRepo = new DetailPesananRepository();
-        $this->produkRepo = new ProdukRepository();
+        $this->pembayaranRepo = new PembayaranRepository();
         $this->keranjangRepo = new KeranjangRepository();
     }
+
+    // ==================================================================
+    // PELANGGAN - CHECKOUT (UI-2, UI-3)
+    // ==================================================================
 
     /** GET /checkout - UI-2 Form Data Pemesanan. */
     public function bukaCheckout(): void
@@ -71,7 +76,7 @@ class PesananController
             $v->add('kontak', 'Nomor WhatsApp harus berupa angka 8–15 digit (contoh: 081234567890).');
         }
         $v->required('alamat', 'Alamat pengiriman')->maxLength('alamat', 1000, 'Alamat pengiriman');
-        $v->required('metode', 'Metode pembayaran')->in('metode', self::METODE_PEMBAYARAN, 'Metode pembayaran');
+        $v->required('metode', 'Metode pembayaran')->in('metode', Pembayaran::METODE, 'Metode pembayaran');
         if (($data['setuju'] ?? '') !== '1') {
             $v->add('setuju', 'Anda perlu menyetujui Kebijakan Privasi untuk melanjutkan pesanan.');
         }
@@ -93,7 +98,7 @@ class PesananController
         return kodePesanan($id);
     }
 
-    /** POST /checkout - Simpan pesanan dari reservasi keranjang dalam satu transaksi. */
+    /** POST /checkout - Simpan pesanan + data pembayaran awal dalam satu transaksi (PBI-23, PBI-27). */
     public function buatPesanan(): void
     {
         $data = $_POST;
@@ -102,11 +107,9 @@ class PesananController
             Response::redirect('/checkout');
         };
 
-        // Honeypot anti-spam (PBI-25 / FR-31)
         if (trim((string) ($data['website'] ?? '')) !== '') {
             $tolakSpam();
         }
-        // Cegah pengiriman form ganda dengan token sekali pakai
         if (!Csrf::consumeFormToken('checkout', (string) ($data['_form'] ?? ''))) {
             $terakhir = (int) Session::get('pesanan_terakhir', 0);
             if ($terakhir && AksesPesanan::punya($terakhir)) {
@@ -114,7 +117,6 @@ class PesananController
             }
             $tolakSpam();
         }
-        // Batas frekuensi pesanan per sesi/alamat IP (PBI-25 / FR-31)
         $limiter = new RateLimiter('pesanan', (int) Config::get('toko.batas_pesanan', 3), 60 * (int) Config::get('toko.batas_pesanan_menit', 10));
         if ($limiter->terlampaui()) {
             Session::flashInput($data);
@@ -122,7 +124,6 @@ class PesananController
             Response::redirect('/checkout');
         }
 
-        // Validasi kelengkapan & format
         $v = $this->validasiInput($data);
         if ($v->fails()) {
             Session::flashInput($data);
@@ -132,8 +133,7 @@ class PesananController
         }
         $kontak = (string) normalisasiKontak($v->value('kontak'));
 
-        // Satu transaksi basis data. Stok TIDAK dikurangi lagi di sini karena
-        // sudah direservasi secara atomik saat barang dimasukkan ke keranjang.
+        // Satu transaksi: kunci keranjang, simpan pesanan, detail, pembayaran awal, lalu hapus keranjang.
         $idSesi = KeranjangController::idSesi();
         $pdo = \App\Core\Database::get();
         try {
@@ -170,6 +170,9 @@ class PesananController
                 $this->detailRepo->save($d);
             }
 
+            // PBI-27 (FR-37): buat data pembayaran awal berstatus Belum Dibayar dalam transaksi yang sama.
+            $this->pembayaranRepo->simpanAwal($idPesanan, $v->value('metode'));
+
             $this->keranjangRepo->hapusBySesi($idSesi);
             $this->keranjangRepo->commit();
         } catch (\Throwable $e) {
@@ -185,24 +188,99 @@ class PesananController
         $limiter->catat();
         AksesPesanan::beri($idPesanan, $kontak);
         Session::set('pesanan_terakhir', $idPesanan);
-        Session::set('metode_pesanan_' . $idPesanan, $v->value('metode'));
         Response::redirect('/pesanan/' . $idPesanan . '/berhasil');
     }
 
-    /** GET /pesanan/{id}/berhasil - UI-3 Notifikasi Pesanan Berhasil (PBI-24). */
+    /** GET /pesanan/{id}/berhasil - UI-3 Notifikasi Pesanan Berhasil. */
     public function berhasil(int $id): void
     {
         if (!AksesPesanan::punya($id) || !($pesanan = $this->pesananRepo->findById($id))) {
-            Response::redirect('/katalog');
+            Response::redirect('/cek-status');
         }
         $items = $this->detailRepo->findByPesanan($id);
-        $metode = (string) Session::get('metode_pesanan_' . $id, 'Transfer Bank');
+        $pembayaran = $this->pembayaranRepo->findByPesanan($id);
         Response::view('pelanggan/checkout/berhasil', [
-            'title'    => 'Pesanan Berhasil',
-            'pesanan'  => $pesanan,
-            'items'    => $items,
-            'metode'   => $metode,
-            'tautanWA' => $this->buatTautanWA($pesanan, $items),
+            'title'      => 'Pesanan Berhasil',
+            'pesanan'    => $pesanan,
+            'items'      => $items,
+            'pembayaran' => $pembayaran,
+            'tautanWA'   => $this->buatTautanWA($pesanan, $items),
+        ]);
+    }
+
+    // ==================================================================
+    // PELANGGAN - CEK STATUS (UI-17, PBI-33, PBI-56)
+    // ==================================================================
+
+    /** GET /cek-status - form lacak pesanan. */
+    public function formCekStatus(): void
+    {
+        Response::view('pelanggan/cek-status/index', [
+            'title'  => 'Cek Status Pesanan',
+            'old'    => Session::pullOld(),
+            'errors' => Session::pullErrors(),
+            'hasil'  => null,
+        ]);
+    }
+
+    /** POST /cek-status - ID pesanan + kontak harus cocok. */
+    public function cekStatus(): void
+    {
+        $limiter = new RateLimiter('cekstatus', 10, 10 * 60);
+        if ($limiter->terlampaui()) {
+            $this->tolakCekStatus('Terlalu banyak percobaan. Silakan coba lagi dalam ' . $limiter->sisaMenit() . ' menit.');
+        }
+        $v = new Validator($_POST);
+        $v->required('kode', 'Nomor pesanan')->required('kontak', 'Nomor WhatsApp pemesan');
+        if ($v->fails()) {
+            $this->tolakCekStatus('Nomor pesanan dan nomor WhatsApp pemesan wajib diisi.', $v->errors());
+        }
+        $id = parseKodePesanan($v->value('kode'));
+        if ($id === null) {
+            $this->tolakCekStatus('Format nomor pesanan tidak valid. Gunakan format ORD-000123 atau angkanya saja.', ['kode' => 'Format tidak valid.']);
+        }
+        $kontak = normalisasiKontak($v->value('kontak'));
+        $pesanan = $kontak ? $this->pesananRepo->findByIdDanKontak($id, $kontak) : null;
+        if ($pesanan === null) {
+            $limiter->catat();
+            $this->tolakCekStatus('Pesanan tidak ditemukan. Pastikan nomor pesanan dan nomor WhatsApp sesuai dengan data saat memesan.');
+        }
+        AksesPesanan::beri($id, (string) $kontak);
+        Response::redirect('/cek-status/' . $id);
+    }
+
+    private function tolakCekStatus(string $pesan, array $errors = []): never
+    {
+        Session::flashInput(['kode' => Request::post('kode'), 'kontak' => Request::post('kontak')]);
+        Session::flashErrors($errors);
+        Session::flash('gagal', $pesan);
+        Response::redirect('/cek-status');
+    }
+
+    /** GET /cek-status/{id} - hasil pelacakan (memerlukan akses sesi). */
+    public function lihatStatus(int $id): void
+    {
+        $kontak = AksesPesanan::kontak($id);
+        $pesanan = $kontak ? $this->pesananRepo->findByIdDanKontak($id, $kontak) : null;
+        if ($pesanan === null) {
+            Session::flash('info', 'Masukkan nomor pesanan dan nomor WhatsApp pemesan untuk melihat status pesanan.');
+            Response::redirect('/cek-status');
+        }
+        $items = $this->detailRepo->findByPesanan($id);
+        $pembayaran = $this->pembayaranRepo->findByPesanan($id);
+        Response::view('pelanggan/cek-status/index', [
+            'title'  => 'Status ' . $pesanan->getKodePesanan(),
+            'old'    => ['kode' => $pesanan->getKodePesanan(), 'kontak' => $pesanan->getKontak()],
+            'errors' => [],
+            'hasil'  => [
+                'pesanan'       => $pesanan,
+                'items'         => $items,
+                'pembayaran'    => $pembayaran,
+                'riwayatStatus' => $this->pesananRepo->findRiwayatStatus($id),
+                'riwayatBayar'  => $pembayaran ? $this->pembayaranRepo->findRiwayat((int) $pembayaran->getIdPembayaran()) : [],
+                'instruksi'     => (new PembayaranController())->siapkanInstruksi($pesanan, $pembayaran),
+                'tautanWA'      => $this->buatTautanWA($pesanan, $items),
+            ],
         ]);
     }
 
@@ -221,9 +299,132 @@ class PesananController
         return waLink($pesan);
     }
 
-    /** GET /kebijakan-privasi (PBI-54 / FR-41). */
+    /** GET /kebijakan-privasi (FR-41). */
     public function kebijakanPrivasi(): void
     {
         Response::view('pelanggan/halaman/kebijakan-privasi', ['title' => 'Kebijakan Privasi']);
+    }
+
+    // ==================================================================
+    // ADMIN - PESANAN (UI-20, PBI-31, PBI-32, PBI-34, PBI-55, PBI-56)
+    // ==================================================================
+
+    /** GET /admin/pesanan */
+    public function getSemuaPesanan(?int $detailId = null): void
+    {
+        $status = Request::query('status');
+        if ($status !== '' && !in_array($status, Pesanan::STATUS, true)) {
+            $status = '';
+        }
+        $q = mb_substr(Request::query('q'), 0, 100);
+        $batasJam = (int) Config::get('toko.batas_waktu_bayar_jam', 24);
+        $total = $this->pesananRepo->hitungSemua($status, $q);
+        $pg = new Paginator($total, (int) Config::get('toko.admin_per_halaman', 20), Request::queryInt('hal'));
+
+        $detail = null;
+        if ($detailId !== null) {
+            $detail = $this->getDetailPesanan($detailId);
+            if ($detail === null) {
+                Response::notFound('Pesanan tidak ditemukan.');
+            }
+        }
+        Response::view('admin/pesanan/index', [
+            'title'      => 'Kelola Pesanan',
+            'pesanan'    => $this->pesananRepo->findAll($status, $q, $pg->perHalaman, $pg->offset, $batasJam),
+            'perStatus'  => $this->pesananRepo->hitungPerStatus(),
+            'lewatBatas' => $this->pesananRepo->hitungLewatBatas($batasJam),
+            'status'     => $status,
+            'q'          => $q,
+            'pg'         => $pg,
+            'detail'     => $detail,
+        ], 'admin');
+    }
+
+    /** GET /admin/pesanan/{id} - daftar + jendela Detail Pesanan. */
+    public function detail(int $id): void
+    {
+        $this->getSemuaPesanan($id);
+    }
+
+    public function getDetailPesanan(int $id): ?array
+    {
+        $pesanan = $this->pesananRepo->findById($id);
+        if ($pesanan === null) {
+            return null;
+        }
+        $pembayaran = $this->pembayaranRepo->findByPesanan($id);
+        $lunasAtauCod = $pembayaran && ($pembayaran->isCod() || $pembayaran->getStatusPembayaran() === 'Lunas');
+        $batasJam = (int) Config::get('toko.batas_waktu_bayar_jam', 24);
+        $lewat = $pesanan->getStatus() === 'Menunggu Konfirmasi' && $pembayaran && !$pembayaran->isCod()
+            && in_array($pembayaran->getStatusPembayaran(), ['Belum Dibayar', 'Ditolak'], true)
+            && strtotime($pesanan->getTanggal()) < time() - $batasJam * 3600;
+        return [
+            'pesanan'       => $pesanan,
+            'items'         => $this->detailRepo->findByPesanan($id),
+            'pembayaran'    => $pembayaran,
+            'riwayatStatus' => $this->pesananRepo->findRiwayatStatus($id),
+            'transisi'      => Pesanan::TRANSISI[$pesanan->getStatus()] ?? [],
+            'bolehDiproses' => $lunasAtauCod,
+            'lewatBatas'    => $lewat,
+        ];
+    }
+
+    /** Tabel 4.10: apakah perubahan status diizinkan. */
+    public function validasiTransisi(string $dari, string $ke): bool
+    {
+        return in_array($ke, Pesanan::TRANSISI[$dari] ?? [], true);
+    }
+
+    /** POST /admin/pesanan/{id}/status - PBI-32, PBI-34, PBI-56 (pengembalian stok pembatalan di Sprint 5 PBI-37). */
+    public function updateStatus(int $id): void
+    {
+        $statusBaru = Request::post('status');
+        $kembali = '/admin/pesanan/' . $id;
+        if (!in_array($statusBaru, Pesanan::STATUS, true)) {
+            Session::flash('gagal', 'Pilih status baru yang valid.');
+            Response::redirect($kembali);
+        }
+        $admin = (string) adminLogin();
+        $pdo = \App\Core\Database::get();
+        try {
+            $pdo->beginTransaction();
+            $statusLama = $this->pesananRepo->findStatusForUpdate($id);
+            if ($statusLama === null) {
+                $pdo->rollBack();
+                Response::notFound('Pesanan tidak ditemukan.');
+            }
+            if (!$this->validasiTransisi($statusLama, $statusBaru)) {
+                $pdo->rollBack();
+                Session::flash('gagal', "Perubahan status dari \"{$statusLama}\" ke \"{$statusBaru}\" tidak diizinkan.");
+                Response::redirect($kembali);
+            }
+            // PBI-34 (FR-38): pesanan non-COD hanya boleh Diproses bila pembayaran sudah Lunas.
+            if ($statusBaru === 'Diproses') {
+                $bayar = $this->pembayaranRepo->findByPesanan($id);
+                if (!$bayar || (!$bayar->isCod() && $bayar->getStatusPembayaran() !== 'Lunas')) {
+                    $pdo->rollBack();
+                    Session::flash('gagal', 'Pembayaran belum diverifikasi. Pesanan Transfer Bank/QRIS hanya dapat diproses setelah pembayaran Lunas.');
+                    Response::redirect($kembali);
+                }
+            }
+            $this->pesananRepo->updateStatus($id, $statusBaru);
+            $this->pesananRepo->simpanRiwayatStatus($id, $statusLama, $statusBaru, $admin);
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            ErrorHandler::log($e);
+            Session::flash('gagal', 'Perubahan status gagal disimpan. Status tidak berubah.');
+            Response::redirect($kembali);
+        }
+        Session::flash('sukses', 'Status ' . kodePesanan($id) . " diperbarui: {$statusLama} → {$statusBaru}.");
+        Response::redirect($kembali);
+    }
+
+    public function batalkanPesanan(int $id): void
+    {
+        $_POST['status'] = 'Dibatalkan';
+        $this->updateStatus($id);
     }
 }

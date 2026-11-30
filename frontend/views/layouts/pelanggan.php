@@ -6,6 +6,7 @@
 $menu = [
     ['/', 'Beranda', true],
     ['/katalog', 'Katalog', false],
+    ['/cek-status', 'Cek Status', false],
 ];
 $aktif = fn($m) => $m[2] ? isActive($m[0], true) : (isActive($m[0]) || ($m[0] === '/katalog' && isActive('/produk')));
 $jml = jumlahKeranjang();
@@ -80,8 +81,9 @@ $jml = jumlahKeranjang();
       <a href="<?= e(url('keranjang')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Keranjang Belanja</a>
     </div>
     <div class="md:col-span-2 flex flex-col gap-2.5">
-      <span class="font-display text-[17px] text-ink">Informasi</span>
-      <a href="<?= e(url('checkout')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Checkout</a>
+      <span class="font-display text-[17px] text-ink">Pesanan</span>
+      <a href="<?= e(url('cek-status')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Cek Status Pesanan</a>
+      <a href="<?= e(url('cek-status')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Konfirmasi Pembayaran</a>
       <a href="<?= e(url('kebijakan-privasi')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Kebijakan Privasi</a>
     </div>
     <div class="md:col-span-4 flex flex-col gap-3">

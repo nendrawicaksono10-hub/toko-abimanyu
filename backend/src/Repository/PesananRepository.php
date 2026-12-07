@@ -135,9 +135,18 @@ class PesananRepository extends Repository
         return (int) $st->fetchColumn();
     }
 
-    /** Pesanan masuk yang menunggu konfirmasi (badge menu Pesanan). */
+    /** Pesanan masuk yang menunggu konfirmasi (badge menu Pesanan & dashboard, FR-12). */
     public function hitungPesananBaru(): int
     {
         return (int) $this->pdo->query("SELECT COUNT(*) FROM pesanan WHERE status = 'Menunggu Konfirmasi'")->fetchColumn();
+    }
+
+    /** Pesanan terbaru untuk dashboard (PBI-42 / FR-12). */
+    public function pesananTerbaru(int $limit = 5): array
+    {
+        $st = $this->pdo->query("SELECT p.idPesanan, p.tanggal, p.namaPelanggan, p.totalHarga, p.status, b.metode, b.statusPembayaran
+            FROM pesanan p JOIN pembayaran b ON b.idPesanan = p.idPesanan
+            ORDER BY p.tanggal DESC, p.idPesanan DESC LIMIT {$limit}");
+        return $st->fetchAll();
     }
 }

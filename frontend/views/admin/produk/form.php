@@ -1,7 +1,8 @@
 <?php
 /**
- * UI-9 Form Data Produk (PBI-10, PBI-11, PBI-20 / FR-13, FR-19, FR-28).
+ * UI-9 Form Data Produk (FR-13, FR-19, FR-28, FR-45).
  * @var ?\App\Entity\Produk $produk null = mode tambah
+ * @var \App\Entity\FotoProduk[] $daftarFoto foto tambahan tersimpan
  * @var \App\Entity\Kategori[] $kategori
  * @var array $atribut, $old, $errors
  */
@@ -22,6 +23,7 @@ $select = function (string $name, string $label, array $opsi, string $getter, st
     foreach ($opsi as $o) $h .= '<option value="' . e($o) . '"' . ($o === $v ? ' selected' : '') . '>' . e($o) . '</option>';
     return $h . '</select>' . $err($name) . '</div>';
 };
+$sisaSlot = 4 - count($daftarFoto);
 $fotoUtama = $produk ? fotoProduk($produk->getFotoUrl()) : null;
 $aksi = $ubah ? url('admin/produk/' . $produk->getIdProduk()) : url('admin/produk');
 ?>
@@ -109,12 +111,12 @@ $aksi = $ubah ? url('admin/produk/' . $produk->getIdProduk()) : url('admin/produ
   <div class="xl:col-span-5 flex flex-col gap-space-lg xl:sticky xl:top-24">
     <section class="kartu p-space-lg flex flex-col gap-space-md">
       <div class="pb-3 border-b border-border-warm">
-        <h2 class="font-title-md text-title-md text-primary">Foto Utama Produk</h2>
-        <p class="font-body-sm text-[12.5px] text-secondary">JPG/PNG/WebP, maks. <?= (int) config('toko.maks_ukuran_unggah_mb', 2) ?> MB.</p>
+        <h2 class="font-title-md text-title-md text-primary">Foto Produk</h2>
+        <p class="font-body-sm text-[12.5px] text-secondary">Maks. 5 foto: 1 foto utama + 4 foto tambahan. JPG/PNG/WebP, maks. <?= (int) config('toko.maks_ukuran_unggah_mb', 2) ?> MB per berkas.</p>
       </div>
       <!-- FileFoto + ImgPratinjau -->
       <div>
-        <span class="label">Foto Utama <span class="text-secondary font-normal">(tampil di katalog &amp; detail)</span></span>
+        <span class="label">Foto Utama <span class="text-secondary font-normal">(tampil di katalog)</span></span>
         <label class="relative flex flex-col items-center justify-center gap-2 aspect-[4/3] rounded-xl border-2 border-dashed <?= isset($errors['foto_utama']) ? 'border-error' : 'border-border-warm' ?> hover:border-primary bg-surface-subtle cursor-pointer overflow-hidden" data-unggah>
           <img data-pratinjau src="<?= e($fotoUtama ?? '') ?>" alt="Pratinjau foto utama" class="<?= $fotoUtama ? '' : 'hidden' ?> absolute inset-0 w-full h-full object-cover">
           <span class="relative material-symbols-outlined text-[28px] text-secondary <?= $fotoUtama ? 'hidden' : '' ?>" data-ikon-unggah>add_photo_alternate</span>
@@ -122,6 +124,31 @@ $aksi = $ubah ? url('admin/produk/' . $produk->getIdProduk()) : url('admin/produ
           <input name="foto_utama" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only" data-input-gambar data-maks-mb="<?= (int) config('toko.maks_ukuran_unggah_mb', 2) ?>">
         </label>
         <?= $err('foto_utama') ?>
+      </div>
+      <!-- FileFotoTambahan + BtnHapusFoto -->
+      <div>
+        <span class="label">Foto Tambahan <span class="text-secondary font-normal">(<?= count($daftarFoto) ?>/4 tersimpan)</span></span>
+        <?php if ($daftarFoto): ?>
+          <div class="grid grid-cols-4 gap-2 mb-3">
+            <?php foreach ($daftarFoto as $f): ?>
+              <div class="relative aspect-square rounded-lg overflow-hidden border border-border-warm bg-surface-subtle">
+                <?= \App\Core\View::partial('partials/foto-produk', ['foto' => $f->getFotoUrl(), 'kategori' => '', 'alt' => 'Foto tambahan', 'ikonKelas' => 'text-[20px]']) ?>
+                <button type="submit" form="hapus-foto-<?= $f->getIdFoto() ?>" class="absolute top-1 right-1 w-7 h-7 rounded-full bg-surface-card/95 border border-border-warm flex items-center justify-center hover:bg-error-container hover:text-error" aria-label="Hapus foto"><span class="material-symbols-outlined text-[16px]">close</span></button>
+              </div>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+        <?php if ($sisaSlot > 0): ?>
+          <label class="flex flex-col items-center justify-center gap-1 p-space-md rounded-xl border-2 border-dashed <?= isset($errors['foto_tambahan']) ? 'border-error' : 'border-border-warm' ?> hover:border-primary bg-surface-subtle cursor-pointer text-center" data-unggah-banyak>
+            <span class="material-symbols-outlined text-[24px] text-secondary">collections</span>
+            <span class="font-label-sm text-label-sm" data-nama-berkas>Pilih hingga <?= $sisaSlot ?> foto tambahan</span>
+            <input name="foto_tambahan[]" type="file" accept="image/jpeg,image/png,image/webp" multiple class="sr-only" data-input-banyak data-maks="<?= $sisaSlot ?>" data-maks-mb="<?= (int) config('toko.maks_ukuran_unggah_mb', 2) ?>">
+            <div class="grid grid-cols-4 gap-2 w-full mt-2 empty:hidden" data-pratinjau-banyak></div>
+          </label>
+        <?php else: ?>
+          <p class="font-body-sm text-[12.5px] text-secondary">Slot foto tambahan penuh. Hapus salah satu foto untuk menambah yang baru.</p>
+        <?php endif; ?>
+        <?= $err('foto_tambahan') ?>
       </div>
     </section>
 
@@ -132,3 +159,7 @@ $aksi = $ubah ? url('admin/produk/' . $produk->getIdProduk()) : url('admin/produ
     </div>
   </div>
 </form>
+
+<?php foreach ($daftarFoto as $f): ?>
+  <form id="hapus-foto-<?= $f->getIdFoto() ?>" method="post" action="<?= e(url('admin/produk/' . $produk->getIdProduk() . '/foto/' . $f->getIdFoto() . '/hapus')) ?>" data-konfirmasi="Hapus foto tambahan ini?" class="hidden"><?= csrf_field() ?></form>
+<?php endforeach; ?>

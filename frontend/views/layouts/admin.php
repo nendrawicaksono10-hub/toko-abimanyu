@@ -1,12 +1,12 @@
 <?php
 /**
- * Layout panel admin (sidebar hijau tua + topbar) — Progres Sprint 1–4:
- * Produk, Kategori, Stok (badge stok menipis), Atribut Rekomendasi, Pesanan (badge pesanan baru), Ubah Password, Logout.
+ * Layout panel admin (sidebar hijau tua + topbar). SKPL 5.1:
+ * Dashboard, Produk, Kategori, Stok, Atribut Rekomendasi, Pesanan, Pembayaran, Laporan, Ubah Password, Logout.
  */
 try {
-    $ambangStok = (int) config('toko.ambang_stok_menipis', 5);
-    $badgeStok = count((new \App\Repository\ProdukRepository())->getStokMenipis($ambangStok));
+    $badgeBayar = (new \App\Repository\PembayaranRepository())->hitungMenungguVerifikasi();
     $badgePesanan = (new \App\Repository\PesananRepository())->hitungPesananBaru();
+    // Deteksi struktur basis data yang belum sesuai versi ini (lihat SETUP.md 10c & 10d).
     $pdoCek = \App\Core\Database::get();
     $perluMigrasiSkpl = (bool) $pdoCek->query(
         "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'detail_pesanan' AND COLUMN_NAME = 'namaProduk'"
@@ -15,18 +15,20 @@ try {
         "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'keranjang'"
     )->fetchColumn();
 } catch (\Throwable) {
-    $badgeStok = $badgePesanan = 0;
+    $badgeBayar = $badgePesanan = 0;
     $perluMigrasiSkpl = $perluMigrasiKeranjang = false;
 }
 $grup = [
-    'Katalog & Inventaris' => [
+    'Katalog & Kurasi' => [
+        ['/admin', 'Dashboard', 'dashboard', true, 0],
         ['/admin/produk', 'Produk', 'chair', false, 0],
         ['/admin/kategori', 'Kategori', 'category', false, 0],
-        ['/admin/stok', 'Stok', 'inventory_2', false, $badgeStok],
+        ['/admin/stok', 'Stok', 'inventory_2', false, 0],
         ['/admin/atribut', 'Atribut Rekomendasi', 'auto_awesome', false, 0],
     ],
-    'Transaksi' => [
+    'Transaksi & Verifikasi' => [
         ['/admin/pesanan', 'Pesanan', 'local_shipping', false, $badgePesanan],
+        ['/admin/pembayaran', 'Pembayaran', 'payments', false, $badgeBayar],
     ],
 ];
 $link = function (string $path, string $label, string $ikon, bool $exact, int $badge): string {
@@ -52,7 +54,7 @@ $link = function (string $path, string $label, string $ikon, bool $exact, int $b
 <aside id="sidebar" class="fixed left-0 top-0 h-screen w-72 bg-forest text-on-primary z-50 flex flex-col justify-between overflow-y-auto -translate-x-full lg:translate-x-0 transition-transform duration-200">
   <div class="p-space-lg">
     <div class="flex items-center justify-between gap-2 pb-space-lg border-b border-on-primary/10">
-      <a href="<?= e(url('admin/produk')) ?>" class="flex items-center gap-3">
+      <a href="<?= e(url('admin')) ?>" class="flex items-center gap-3">
         <span class="w-10 h-10 rounded-full bg-primary-hover flex items-center justify-center"><span class="material-symbols-outlined text-[20px]">chair</span></span>
         <span>
           <span class="block font-display text-[21px] leading-tight">Toko Abimanyu</span>
@@ -105,9 +107,9 @@ $link = function (string $path, string $label, string $ikon, bool $exact, int $b
       <?php if (!empty($perluMigrasiKeranjang) || !empty($perluMigrasiSkpl)): ?>
         <div class="flex items-start gap-2 px-4 py-3 rounded-2xl bg-error-container border border-error-container text-on-error-container font-body-sm text-body-sm" role="alert">
           <span class="material-symbols-outlined text-[20px]">database</span><span><strong>Basis data belum diperbarui.</strong> Jalankan di phpMyAdmin:
-            <?php if (!empty($perluMigrasiKeranjang)): ?><code>backend/database/migrasi-2026-11-keranjang.sql</code><?php endif; ?>
+            <?php if (!empty($perluMigrasiKeranjang)): ?><code>backend/database/migrasi-2026-11-keranjang.sql</code> (SETUP.md 10c)<?php endif; ?>
             <?php if (!empty($perluMigrasiKeranjang) && !empty($perluMigrasiSkpl)): ?> dan <?php endif; ?>
-            <?php if (!empty($perluMigrasiSkpl)): ?><code>backend/database/migrasi-2026-12-kembali-skpl.sql</code><?php endif; ?>.
+            <?php if (!empty($perluMigrasiSkpl)): ?><code>backend/database/migrasi-2026-12-kembali-skpl.sql</code> (SETUP.md 10d — periksa langkah 0 lebih dulu)<?php endif; ?>.
             Sebelum itu, keranjang dan checkout dapat gagal.</span>
         </div>
       <?php endif; ?>

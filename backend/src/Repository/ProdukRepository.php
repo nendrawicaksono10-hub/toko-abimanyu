@@ -1,10 +1,11 @@
 <?php
 namespace App\Repository;
 
+use App\Entity\FotoProduk;
 use App\Entity\Produk;
 
 /**
- * Akses data tabel produk.
+ * Akses data tabel produk & foto_produk.
  */
 class ProdukRepository extends Repository
 {
@@ -135,6 +136,24 @@ class ProdukRepository extends Repository
     public function getHargaStok(int $id): ?Produk
     {
         return $this->findById($id);
+    }
+
+    // ------------------------------------------------------------------
+    // Rekomendasi (Query #3): budget & stok disaring oleh basis data
+    // ------------------------------------------------------------------
+
+    /** @return Produk[] */
+    public function getKandidatRekomendasi(float $budgetMin, float $budgetMax): array
+    {
+        $st = $this->pdo->prepare(self::SELECT . '
+            WHERE p.aktif = 1 AND p.stok > 0 AND p.harga BETWEEN ? AND ?');
+        $st->execute([$budgetMin, $budgetMax]);
+        return array_map([Produk::class, 'fromArray'], $st->fetchAll());
+    }
+
+    public function hargaTertinggiAktif(): float
+    {
+        return (float) $this->pdo->query('SELECT COALESCE(MAX(harga), 0) FROM produk WHERE aktif = 1')->fetchColumn();
     }
 
     /** Nilai unik atribut (ruangan/gaya/material/ukuran) produk aktif. */
@@ -269,6 +288,16 @@ class ProdukRepository extends Repository
         $st->execute([$jumlah, $idProduk]);
     }
 
+    /** Query #8: kembalikan stok seluruh item pesanan yang dibatalkan. */
+    public function tambahStok(int $idPesanan): void
+    {
+        $st = $this->pdo->prepare('UPDATE produk p
+            JOIN (SELECT idProduk, SUM(jumlah) AS jml FROM detail_pesanan WHERE idPesanan = ? GROUP BY idProduk) d
+              ON d.idProduk = p.idProduk
+            SET p.stok = p.stok + d.jml');
+        $st->execute([$idPesanan]);
+    }
+
     /**
      * Query #4: daftar stok menipis (stok < ambang), dihitung dari data terkini.
      * @return Produk[]
@@ -278,5 +307,50 @@ class ProdukRepository extends Repository
         $st = $this->pdo->prepare(self::SELECT . ' WHERE p.stok < ? ORDER BY p.stok ASC, p.nama');
         $st->execute([$ambang]);
         return array_map([Produk::class, 'fromArray'], $st->fetchAll());
+    }
+
+    // ------------------------------------------------------------------
+    // Galeri foto (Query #12, FR-45)
+    // ------------------------------------------------------------------
+
+    /** @return FotoProduk[] */
+    public function getFotoProduk(int $idProduk): array
+    {
+        $st = $this->pdo->prepare('SELECT idFoto, idProduk, fotoUrl, urutan FROM foto_produk WHERE idProduk = ? ORDER BY urutan, idFoto');
+        $st->execute([$idProduk]);
+        return array_map([FotoProduk::class, 'fromArray'], $st->fetchAll());
+    }
+
+    public function hitungFoto(int $idProduk): int
+    {
+        $st = $this->pdo->prepare('SELECT COUNT(*) FROM foto_produk WHERE idProduk = ?');
+        $st->execute([$idProduk]);
+        return (int) $st->fetchColumn();
+    }
+
+    /** @param string[] $daftarFoto nama berkas */
+    public function simpanFoto(int $idProduk, array $daftarFoto): void
+    {
+        $st = $this->pdo->prepare('SELECT COALESCE(MAX(urutan), 0) FROM foto_produk WHERE idProduk = ?');
+        $st->execute([$idProduk]);
+        $urutan = (int) $st->fetchColumn();
+        $ins = $this->pdo->prepare('INSERT INTO foto_produk (idProduk, fotoUrl, urutan) VALUES (?, ?, ?)');
+        foreach ($daftarFoto as $f) {
+            $ins->execute([$idProduk, $f, min(255, ++$urutan)]);
+        }
+    }
+
+    /** Hapus foto tambahan; mengembalikan nama berkas untuk dihapus dari direktori. */
+    public function hapusFoto(int $idFoto, int $idProduk): ?string
+    {
+        $st = $this->pdo->prepare('SELECT fotoUrl FROM foto_produk WHERE idFoto = ? AND idProduk = ?');
+        $st->execute([$idFoto, $idProduk]);
+        $file = $st->fetchColumn();
+        if ($file === false) {
+            return null;
+        }
+        $del = $this->pdo->prepare('DELETE FROM foto_produk WHERE idFoto = ? AND idProduk = ?');
+        $del->execute([$idFoto, $idProduk]);
+        return (string) $file;
     }
 }

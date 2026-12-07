@@ -78,7 +78,7 @@ class ProdukController
         ]);
     }
 
-    /** UI-16 Halaman Detail Produk (PBI-13 / FR-05). */
+    /** UI-16 Halaman Detail Produk. */
     public function getDetail(int $id): void
     {
         $produk = $this->produkRepo->findById($id, true);
@@ -86,8 +86,9 @@ class ProdukController
             Response::notFound('Produk tidak ditemukan.');
         }
         Response::view('pelanggan/produk/detail', [
-            'title'  => $produk->getNama(),
-            'produk' => $produk,
+            'title'     => $produk->getNama(),
+            'produk'    => $produk,
+            'daftarFoto' => $this->produkRepo->getFotoProduk($id),
         ]);
     }
 
@@ -134,12 +135,13 @@ class ProdukController
             Response::redirect('/admin/kategori');
         }
         Response::view('admin/produk/form', [
-            'title'    => $produk ? 'Ubah Produk' : 'Tambah Produk',
-            'produk'   => $produk,
-            'kategori' => $kategori,
-            'atribut'  => $this->opsiAtribut($produk),
-            'old'      => Session::pullOld(),
-            'errors'   => Session::pullErrors(),
+            'title'      => $produk ? 'Ubah Produk' : 'Tambah Produk',
+            'produk'     => $produk,
+            'daftarFoto' => $produk ? $this->produkRepo->getFotoProduk((int) $produk->getIdProduk()) : [],
+            'kategori'   => $kategori,
+            'atribut'    => $this->opsiAtribut($produk),
+            'old'        => Session::pullOld(),
+            'errors'     => Session::pullErrors(),
         ], 'admin');
     }
 
@@ -197,11 +199,23 @@ class ProdukController
         $v = $this->validasiInput($data, false, $lama !== null);
         $kembali = $lama ? '/admin/produk/' . $lama->getIdProduk() . '/ubah' : '/admin/produk/tambah';
 
-        // Validasi foto utama (PBI-11 / FR-28): opsional, JPG/PNG/WebP maks. 2 MB.
+        // Validasi foto (FR-28, FR-45): utama opsional, tambahan maks. 4 per produk.
         $fotoUtama = Request::file('foto_utama');
         $adaFotoUtama = $fotoUtama && $fotoUtama['error'] !== UPLOAD_ERR_NO_FILE;
         if ($adaFotoUtama && ($err = ImageUploader::validate($fotoUtama, 'Foto utama'))) {
             $v->add('foto_utama', $err);
+        }
+        $tambahan = Request::files('foto_tambahan');
+        $sudahAda = $lama ? $this->produkRepo->hitungFoto((int) $lama->getIdProduk()) : 0;
+        if ($sudahAda + count($tambahan) > 4) {
+            $v->add('foto_tambahan', 'Maksimal 5 foto per produk (1 foto utama + 4 foto tambahan). Saat ini sudah ada ' . $sudahAda . ' foto tambahan.');
+        } else {
+            foreach ($tambahan as $i => $f) {
+                if ($err = ImageUploader::validate($f, 'Foto tambahan #' . ($i + 1))) {
+                    $v->add('foto_tambahan', $err);
+                    break;
+                }
+            }
         }
 
         if ($v->fails()) {
@@ -212,7 +226,7 @@ class ProdukController
         }
 
         $dir = (string) Config::get('path.upload_produk');
-        $berkasBaru = null;
+        $berkasBaru = [];
         try {
             $p = $lama ?? new Produk();
             $p->setNama($v->value('nama'));
@@ -232,8 +246,13 @@ class ProdukController
 
             $fotoLama = $p->getFotoUrl();
             if ($adaFotoUtama) {
-                $berkasBaru = ImageUploader::store($fotoUtama, $dir);
-                $p->setFotoUrl($berkasBaru);
+                $namaUtama = ImageUploader::store($fotoUtama, $dir);
+                $berkasBaru[] = $namaUtama;
+                $p->setFotoUrl($namaUtama);
+            }
+            $namaTambahan = [];
+            foreach ($tambahan as $f) {
+                $namaTambahan[] = $berkasBaru[] = ImageUploader::store($f, $dir);
             }
 
             $this->produkRepo->beginTransaction();
@@ -244,6 +263,9 @@ class ProdukController
                 $p->setAktif(true);
                 $id = $this->produkRepo->save($p);
             }
+            if ($namaTambahan) {
+                $this->produkRepo->simpanFoto($id, $namaTambahan);
+            }
             $this->produkRepo->commit();
 
             if ($adaFotoUtama && $fotoLama && $fotoLama !== $p->getFotoUrl()) {
@@ -251,8 +273,8 @@ class ProdukController
             }
         } catch (\Throwable $e) {
             $this->produkRepo->rollback();
-            if ($berkasBaru !== null) {
-                ImageUploader::delete($berkasBaru, $dir);
+            foreach ($berkasBaru as $b) {
+                ImageUploader::delete($b, $dir);
             }
             \App\Core\ErrorHandler::log($e);
             Session::flashInput($data);
@@ -269,32 +291,42 @@ class ProdukController
         Response::redirect($lama ? '/admin/produk/' . $id . '/ubah' : '/admin/produk');
     }
 
-    /** POST /admin/produk/{id}/hapus - PBI-10 & PBI-52 */
+    /**
+     * POST /admin/produk/{id}/hapus - FR-13.
+     * Produk yang sudah tercatat di riwayat pesanan tidak boleh dihapus (cukup dinonaktifkan, FR-42).
+     */
     public function hapus(int $id): void
     {
         $p = $this->produkRepo->findById($id);
         if ($p === null) {
             Response::notFound('Produk tidak ditemukan.');
         }
-        // PBI-10 & PBI-52: produk yang sudah pernah dipesan tidak dapat dihapus, arahkan ke Nonaktifkan.
+        // MsgHapusDitolak: data & foto tetap dipertahankan
         if ($this->produkRepo->punyaRiwayatPesanan($id)) {
-            Session::flash('gagal', 'Produk "' . $p->getNama() . '" tidak dapat dihapus karena sudah tercatat pada riwayat pesanan. Gunakan tombol Nonaktifkan agar tidak tampil di katalog.');
-            Response::back('/admin/produk');
+            Session::flash('gagal', 'Produk Tidak Dapat Dihapus: produk ini sudah tercatat pada riwayat pesanan. Nonaktifkan produk agar tidak tampil di katalog.');
+            Response::redirect('/admin/produk');
         }
+        $foto = $this->produkRepo->getFotoProduk($id);
         try {
             $this->produkRepo->delete($id);
         } catch (\PDOException $e) {
+            // Pengaman FK RESTRICT: pesanan bisa saja masuk di antara pemeriksaan dan penghapusan
             \App\Core\ErrorHandler::log($e);
-            Session::flash('gagal', 'Produk gagal dihapus. Data tetap dipertahankan.');
-            Response::back('/admin/produk');
+            Session::flash('gagal', $e->getCode() === '23000'
+                ? 'Produk Tidak Dapat Dihapus: produk ini sudah tercatat pada riwayat pesanan. Nonaktifkan produk agar tidak tampil di katalog.'
+                : 'Produk gagal dihapus. Data tetap dipertahankan.');
+            Response::redirect('/admin/produk');
         }
         $dir = (string) Config::get('path.upload_produk');
         ImageUploader::delete($p->getFotoUrl(), $dir);
+        foreach ($foto as $f) {
+            ImageUploader::delete($f->getFotoUrl(), $dir);
+        }
         Session::flash('sukses', 'Produk "' . $p->getNama() . '" berhasil dihapus.');
         Response::redirect('/admin/produk');
     }
 
-    /** POST /admin/produk/{id}/aktif - PBI-52 / FR-42 nonaktifkan / aktifkan kembali. */
+    /** POST /admin/produk/{id}/aktif - FR-42 nonaktifkan / aktifkan kembali. */
     public function ubahStatusAktif(int $id): void
     {
         $p = $this->produkRepo->findById($id);
@@ -305,6 +337,19 @@ class ProdukController
         $this->produkRepo->updateAktif($id, $aktif);
         Session::flash('sukses', 'Produk "' . $p->getNama() . '" ' . ($aktif ? 'diaktifkan kembali dan tampil di katalog.' : 'dinonaktifkan dan tidak lagi tampil di katalog.'));
         Response::back('/admin/produk');
+    }
+
+    /** POST /admin/produk/{id}/foto/{idFoto}/hapus - hapus foto tambahan (FR-45). */
+    public function hapusFoto(int $id, int $idFoto): void
+    {
+        $file = $this->produkRepo->hapusFoto($idFoto, $id);
+        if ($file === null) {
+            Session::flash('gagal', 'Foto tidak ditemukan.');
+        } else {
+            ImageUploader::delete($file, (string) Config::get('path.upload_produk'));
+            Session::flash('sukses', 'Foto tambahan berhasil dihapus.');
+        }
+        Response::redirect('/admin/produk/' . $id . '/ubah');
     }
 
     // ==================================================================
@@ -371,6 +416,7 @@ class ProdukController
         if ($k === null) {
             Response::notFound('Kategori tidak ditemukan.');
         }
+        // MsgKategoriDipakai (produk aktif maupun nonaktif dihitung)
         if ($k->getJumlahProduk() > 0) {
             Session::flash('gagal', 'Kategori Tidak Dapat Dihapus: kategori ini masih digunakan oleh ' . $k->getJumlahProduk() . ' produk.');
             Response::redirect('/admin/kategori');
@@ -378,6 +424,7 @@ class ProdukController
         try {
             $this->kategoriRepo->delete($id);
         } catch (\PDOException $e) {
+            // Pengaman FK produk ON DELETE RESTRICT
             \App\Core\ErrorHandler::log($e);
             Session::flash('gagal', 'Kategori Tidak Dapat Dihapus: kategori ini masih digunakan oleh produk.');
             Response::redirect('/admin/kategori');

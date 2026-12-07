@@ -26,7 +26,7 @@ class AuthController
     public function formLogin(): void
     {
         if (adminLogin()) {
-            Response::redirect('/admin/produk');
+            Response::redirect('/admin');
         }
         Response::view('admin/auth/login', [
             'title' => 'Login Admin',
@@ -78,9 +78,9 @@ class AuthController
         // Tandai bila masih memakai password bawaan instalasi -> panel menampilkan peringatan.
         Session::set('pw_bawaan', hash_equals('Abimanyu#2026', $password));
         Session::set('admin_aktivitas', time());
-        $tujuan = Session::get('admin_tujuan', '/admin/produk');
+        $tujuan = Session::get('admin_tujuan', '/admin');
         Session::forget('admin_tujuan');
-        Response::redirect(is_string($tujuan) && str_starts_with($tujuan, '/admin') ? $tujuan : '/admin/produk');
+        Response::redirect(is_string($tujuan) && str_starts_with($tujuan, '/admin') ? $tujuan : '/admin');
     }
 
     /** POST /admin/logout - hapus seluruh data sesi. */

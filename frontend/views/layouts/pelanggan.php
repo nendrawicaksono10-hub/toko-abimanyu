@@ -6,6 +6,7 @@
 $menu = [
     ['/', 'Beranda', true],
     ['/katalog', 'Katalog', false],
+    ['/rekomendasi', 'Rekomendasi', false],
     ['/cek-status', 'Cek Status', false],
 ];
 $aktif = fn($m) => $m[2] ? isActive($m[0], true) : (isActive($m[0]) || ($m[0] === '/katalog' && isActive('/produk')));
@@ -76,8 +77,8 @@ $jml = jumlahKeranjang();
     </div>
     <div class="md:col-span-2 flex flex-col gap-2.5">
       <span class="font-display text-[17px] text-ink">Belanja</span>
-      <a href="<?= e(url('/')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Beranda</a>
       <a href="<?= e(url('katalog')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Katalog Produk</a>
+      <a href="<?= e(url('rekomendasi')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Rekomendasi Produk</a>
       <a href="<?= e(url('keranjang')) ?>" class="font-body-sm text-body-sm text-secondary hover:text-ink">Keranjang Belanja</a>
     </div>
     <div class="md:col-span-2 flex flex-col gap-2.5">

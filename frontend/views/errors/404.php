@@ -6,7 +6,7 @@
     <p class="font-body-lg text-body-lg text-secondary"><?= e($pesan ?? 'Halaman yang Anda cari tidak ditemukan.') ?></p>
     <div class="flex flex-wrap justify-center gap-3 pt-2">
       <?php if ($isAdmin): ?>
-        <a href="<?= e(url('admin/produk')) ?>" class="btn-primer">Kembali ke Panel Admin</a>
+        <a href="<?= e(url('admin')) ?>" class="btn-primer">Kembali ke Dashboard</a>
       <?php else: ?>
         <a href="<?= e(url('katalog')) ?>" class="btn-primer">Lihat Katalog</a>
         <a href="<?= e(url('/')) ?>" class="btn-sekunder">Ke Beranda</a>

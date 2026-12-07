@@ -1,8 +1,8 @@
-# Peta Backlog Sprint 1–4 & Kerunutan SKPL → Kode
+# Peta Backlog Sprint 1–5 & Kerunutan SKPL → Kode
 
 Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository/`, `V/` = `frontend/views/`.
 
-## Backlog Selesai (Sprint 1 – Sprint 4)
+## Backlog Selesai (Sprint 1 – Sprint 5)
 
 | PBI | Sprint | FR/NFR | Fitur | Berkas Utama |
 |---|---|---|---|---|
@@ -45,8 +45,15 @@ Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository
 | PBI-35 | Sprint 4 | NFR-03 | Uji pesanan & reservasi stok bersamaan tanpa stok negatif / data parsial | `docs/KERANJANG-RESERVASI.md`, transaksi `BEGIN/COMMIT/ROLLBACK` + `FOR UPDATE` |
 | PBI-55 | Sprint 4 | FR-43 | Batas waktu pembayaran 24 jam & penanda *Lewat batas bayar* | `C/PembayaranController::siapkanInstruksi`, `R/PesananRepository::hitungLewatBatas`, `V/admin/pesanan/index.php` |
 | PBI-56 | Sprint 4 | FR-47 | Riwayat perubahan status pesanan (linimasa admin & pelanggan) | `R/PesananRepository::simpanRiwayatStatus`, `findRiwayatStatus`, `Entity/RiwayatStatusPesanan.php`, `V/admin/pesanan/index.php`, `V/pelanggan/cek-status/index.php` |
+| PBI-36 | Sprint 5 | FR-35, FR-36, FR-38, FR-40 | Halaman verifikasi pembayaran admin (terima/tolak, pratinjau bukti privat, riwayat) | `C/PembayaranController::getDaftarPembayaran`, `detail`, `terimaPembayaran`, `tolakPembayaran`, `lihatBukti`, `V/admin/pembayaran/index.php` |
+| PBI-37 | Sprint 5 | FR-30 | Mengembalikan stok otomatis saat pesanan dibatalkan dalam satu transaksi | `C/PesananController::updateStatus`, `R/ProdukRepository::tambahStok` |
+| PBI-38 | Sprint 5 | FR-10 | Form preferensi rekomendasi pelanggan (ruangan, budget min/max, gaya, material, ukuran) | `C/RekomendasiController::index`, `Entity/PreferensiRekomendasi.php`, `V/pelanggan/rekomendasi/index.php`, `public/assets/js/rekomendasi.js` |
+| PBI-39 | Sprint 5 | FR-25, NFR-08 | Mesin rekomendasi rule-based scoring terpisah (bobot 3/3/2/2/1, skor 0 dieliminasi) | `backend/src/Service/MesinRekomendasi.php`, `R/ProdukRepository::getKandidatRekomendasi` |
+| PBI-40 | Sprint 5 | FR-10 | Halaman hasil rekomendasi terurut kecocokan + saran saat hasil kosong | `C/RekomendasiController::index`, `V/pelanggan/rekomendasi/index.php` |
+| PBI-41 | Sprint 5 | NFR-05 | Pengujian & penguatan keamanan (SQLi, XSS/CSP, CSRF, brute force, unggahan GD) | `docs/ANALISIS-KEAMANAN.md`, `backend/bootstrap.php`, `Core/ImageUploader.php`, `Core/RateLimiter.php` |
+| PBI-42 | Sprint 5 | FR-12 | Dashboard admin (KPI produk, pesanan, verifikasi, stok menipis, penjualan bulan ini) | `C/DashboardController::getRingkasan`, `R/PembayaranRepository::ringkasanPenjualan`, `R/PesananRepository::pesananTerbaru`, `V/admin/dashboard/index.php` |
+| PBI-57 | Sprint 5 | FR-28, FR-45 | Galeri foto produk maks. 5 foto (1 utama + 4 tambahan, hapus foto, thumbnail detail) | `Entity/FotoProduk.php`, `C/ProdukController::simpanProduk`, `hapusFoto`, `R/ProdukRepository::getFotoProduk`, `simpanFoto`, `hapusFoto`, `V/admin/produk/form.php`, `V/pelanggan/produk/detail.php`, `public/assets/js/galeri.js` |
 
-## Backlog Berikutnya (Sprint 5 – Sprint 6 — Belum Diimplementasikan)
+## Backlog Berikutnya (Sprint 6 — Belum Diimplementasikan)
 
-- **Sprint 5:** `PBI-36`–`PBI-42`, `PBI-57` (Verifikasi pembayaran admin, pengembalian stok saat batal, mesin rekomendasi rule-based, dashboard admin, galeri 5 foto produk, pengujian keamanan).
 - **Sprint 6:** `PBI-43`–`PBI-51`, `PBI-58` (Laporan penjualan + ekspor PDF/Excel, optimasi performa, pengujian menyeluruh & SUS, backup otomatis, deployment hosting).

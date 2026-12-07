@@ -6,13 +6,7 @@
  * @var \App\Entity\Kategori[] $kategori
  * @var array $atribut, $old, $errors
  */
-$bobot = [
-    'ruangan'   => 3,
-    'kebutuhan' => 3,
-    'gaya'      => 2,
-    'material'  => 2,
-    'ukuran'    => 1,
-];
+$bobot = \App\Service\MesinRekomendasi::BOBOT;
 $total = array_sum($bobot);
 $v = fn($k, $getter) => array_key_exists($k, $old) ? (string) $old[$k] : ($produk ? (string) $produk->$getter() : '');
 $err = fn($k) => isset($errors[$k]) ? '<p class="pesan-galat">' . e($errors[$k]) . '</p>' : '';

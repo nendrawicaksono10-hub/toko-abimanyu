@@ -5,11 +5,17 @@
 # Dependensi frontend (CSS hasil build sudah disertakan di public/assets/css/app.css)
 frontend/node_modules/
 
-# Berkas runtime & unggahan pengguna
+# Berkas runtime & unggahan baru
 backend/storage/logs/*.log
 backend/storage/ratelimit/*.json
 backend/storage/bukti/*
 !backend/storage/bukti/.gitkeep
+!backend/storage/bukti/24cddfeb33d69fffc10ef4e6493bcc28.png
+!backend/storage/bukti/2b704e7142f640e2531043d943fae6e2.png
+!backend/storage/bukti/62950c811148648df94085f407cceb22.png
+!backend/storage/bukti/7f4cbc48a227b6a9f91d98cf2b82eab2.png
+!backend/storage/bukti/baf5d432b4c5ce266148a59b764e8cdc.png
+!backend/storage/bukti/d84a0cc0ee08b7104d4146524638098a.png
 public/uploads/produk/*
 !public/uploads/produk/.gitkeep
 

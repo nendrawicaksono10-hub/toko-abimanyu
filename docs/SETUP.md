@@ -1,4 +1,4 @@
-# Panduan Setup Toko Abimanyu (Progres Sprint 1–4)
+# Panduan Setup Toko Abimanyu (Progres Sprint 1–5)
 
 Dokumen ini menjelaskan langkah instalasi dan pengujian website **Toko Abimanyu** di komputer lokal (XAMPP atau server bawaan PHP).
 
@@ -83,19 +83,20 @@ Sesuaikan juga bila diperlukan:
 
 ---
 
-## 7. Buka & uji fitur Sprint 1–4
+## 7. Buka & uji fitur Sprint 1–5
 
 | Halaman | URL |
 |---|---|
 | Toko (pelanggan) | `http://localhost/toko-abimanyu/` |
+| Rekomendasi produk | `http://localhost/toko-abimanyu/rekomendasi` |
 | Cek status pesanan | `http://localhost/toko-abimanyu/cek-status` |
 | Panel admin | `http://localhost/toko-abimanyu/admin/login` |
 
 Login admin awal: **`admin` / `Abimanyu#2026`**.
 
-Alur pengujian Sprint 1–4:
-1. **Pelanggan:** Beranda → Katalog (cari, filter kategori, urutkan, pindah halaman) → Detail Produk → **Tambah ke Keranjang** (stok langsung tereservasi 30 menit) → **Keranjang** → **Checkout** → **Buat Pesanan** → **Lanjut ke Pembayaran** → **Saya Sudah Membayar** (unggah bukti JPG/PNG/WebP ≤ 2 MB) → lihat riwayat bukti → **Cek Status** dengan kode `ORD-nnnnnn` + nomor WA → lihat status pesanan, pembayaran, & linimasa.
-2. **Admin:** Login → **Produk** (tambah + foto utama, ubah, nonaktifkan/aktifkan, hapus) → **Kategori** → **Stok** (stok tersedia, kolom *Di Keranjang*, peringatan stok menipis) → **Atribut Rekomendasi** → **Pesanan** (filter status, penanda *Lewat batas bayar*, detail pesanan, linimasa status, ubah status sesuai alur & aturan non-COD wajib Lunas) → **Ubah Password** → **Logout**.
+Alur pengujian Sprint 1–5:
+1. **Pelanggan:** Beranda → Katalog (cari, filter kategori, urutkan, pagination) → **Rekomendasi** (isi ruangan, budget, gaya/material/ukuran) → Detail Produk (galeri hingga 5 foto) → **Tambah ke Keranjang** (reservasi stok 30 menit) → **Checkout** → **Buat Pesanan** → **Lanjut ke Pembayaran** → **Saya Sudah Membayar** (unggah bukti JPG/PNG/WebP ≤ 2 MB) → **Cek Status** dengan kode `ORD-nnnnnn` + nomor WA.
+2. **Admin:** Login → **Dashboard** (ringkasan KPI, stok menipis, pembayaran menunggu, pesanan terbaru) → **Produk** (CRUD + galeri 1 utama & 4 tambahan, nonaktifkan/aktifkan) → **Kategori** → **Stok** (stok tersedia + *Di Keranjang*) → **Atribut Rekomendasi** → **Pembayaran** (periksa bukti, Terima → `Lunas` & pesanan otomatis `Diproses`, atau Tolak dengan alasan) → **Pesanan** (ubah status `Dikirim` → `Selesai`, atau `Dibatalkan` yang otomatis mengembalikan stok) → **Ubah Password** → **Logout**.
 
 ---
 

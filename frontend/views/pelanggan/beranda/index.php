@@ -20,7 +20,7 @@ $sorotan = $produkUnggulan[0] ?? null;
       <p class="font-body-lg text-body-lg text-secondary max-w-xl">Temukan meja, kursi, lemari, dan rak untuk setiap sudut rumah Anda — pesan langsung dari katalog dan bayar dengan cara yang Anda pilih.</p>
       <div class="flex flex-wrap items-center gap-space-md">
         <a href="<?= e(url('katalog')) ?>" class="btn-primer">Belanja Sekarang</a>
-        <a href="<?= e(waLink('Halo Toko Abimanyu, saya ingin bertanya tentang produk perabot rumah.')) ?>" target="_blank" rel="noopener" class="btn-sekunder"><span class="material-symbols-outlined text-[18px]">chat</span>Tanya via WhatsApp</a>
+        <a href="<?= e(url('rekomendasi')) ?>" class="btn-sekunder"><span class="material-symbols-outlined text-[18px]">auto_awesome</span>Eksplor Rekomendasi</a>
       </div>
     </div>
     <div class="lg:col-span-6">
@@ -89,14 +89,41 @@ $sorotan = $produkUnggulan[0] ?? null;
   <?php endif; ?>
 </section>
 
+<!-- BANNER REKOMENDASI -->
+<section class="wadah pt-space-3xl">
+  <div class="rounded-3xl bg-forest text-on-primary overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+    <div class="lg:col-span-7 p-space-lg md:p-space-2xl flex flex-col gap-space-md items-start">
+      <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-on-primary/10 font-caption text-[11.5px] normal-case tracking-normal"><span class="material-symbols-outlined text-[15px]">auto_awesome</span>Sistem Rekomendasi Produk</span>
+      <h2 class="font-display text-headline-md md:text-headline-lg">Temukan Perabot Sesuai Ruangan &amp; Budget Anda.</h2>
+      <p class="font-body-md text-body-md text-on-forest-muted max-w-xl">Pilih ruangan dan kisaran budget, lalu tambahkan gaya, material, atau ukuran yang Anda inginkan. Sistem mencocokkan preferensi Anda dengan atribut setiap produk dan mengurutkannya berdasarkan skor kecocokan.</p>
+      <ul class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 font-body-sm text-body-sm">
+        <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">check_circle</span>Kecocokan ruangan &amp; kebutuhan</li>
+        <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">check_circle</span>Penyaring rentang budget</li>
+        <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">check_circle</span>Gaya, material &amp; ukuran</li>
+        <li class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">check_circle</span>Hanya produk yang stoknya tersedia</li>
+      </ul>
+      <a href="<?= e(url('rekomendasi')) ?>" class="btn mt-2 px-7 py-3 bg-surface-card text-ink hover:bg-surface-subtle">Mulai Rekomendasi <span class="material-symbols-outlined text-[18px]">arrow_forward</span></a>
+    </div>
+    <div class="lg:col-span-5 bg-primary p-space-lg md:p-space-xl flex flex-col justify-center gap-2">
+      <span class="eyebrow text-on-forest-muted">Bobot Kecocokan</span>
+      <?php foreach (['Ruangan' => 3, 'Kebutuhan perabot' => 3, 'Gaya / desain' => 2, 'Material' => 2, 'Ukuran' => 1] as $l => $b): ?>
+        <div class="flex items-center justify-between py-2.5 border-b border-on-primary/10 last:border-0">
+          <span class="font-body-sm text-body-sm"><?= $l ?></span>
+          <span class="font-label-md text-label-md">+<?= $b ?> poin</span>
+        </div>
+      <?php endforeach; ?>
+    </div>
+  </div>
+</section>
+
 <!-- KEUNGGULAN LAYANAN -->
 <section class="wadah pt-space-3xl">
   <div class="kartu p-space-lg grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-lg">
     <?php foreach ([
         ['payments', 'Transfer, QRIS, atau COD', 'Pilih metode pembayaran saat checkout, lalu unggah bukti bayar dengan mudah.'],
-        ['package_2', 'Lacak Pesanan Mandiri', 'Cek status pesanan, linimasa progres, dan pembayaran dengan nomor pesanan & WA.'],
-        ['inventory_2', 'Stok Terpantau Real-Time', 'Reservasi stok keranjang 30 menit menjaga ketersediaan barang tetap akurat.'],
-        ['chat', 'Hubungi via WhatsApp', 'Tanyakan produk, ongkos kirim, atau konfirmasi pesanan langsung kepada admin.'],
+        ['package_2', 'Lacak Pesanan Mandiri', 'Cek status pesanan dan pembayaran dengan nomor pesanan & nomor WhatsApp.'],
+        ['tune', 'Rekomendasi Sesuai Budget', 'Dapatkan daftar produk yang paling cocok dengan kebutuhan ruangan Anda.'],
+        ['chat', 'Hubungi via WhatsApp', 'Tanyakan produk, ongkos kirim, atau pesanan langsung kepada admin.'],
     ] as [$ikon, $judul, $teks]): ?>
       <div class="flex items-start gap-3">
         <span class="w-10 h-10 shrink-0 rounded-full bg-sage text-on-sage flex items-center justify-center"><span class="material-symbols-outlined text-[20px]"><?= $ikon ?></span></span>

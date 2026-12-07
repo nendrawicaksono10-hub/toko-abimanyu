@@ -153,5 +153,14 @@
       m.addEventListener('click', (e) => { if (e.target === m) tutup(); });
       document.body.classList.add('overflow-hidden');
     });
+
+    // Verifikasi pembayaran: alasan wajib saat menolak
+    $$('form[data-form-verifikasi]').forEach((f) => {
+      const tolak = $('[data-tolak]', f);
+      tolak && tolak.addEventListener('click', (e) => {
+        const c = $('#catatan', f);
+        if (c && c.value.trim() === '') { e.preventDefault(); c.classList.add('input-galat'); c.focus(); toast('Isi alasan penolakan pada Catatan Admin.', 'gagal'); }
+      });
+    });
   });
 })();

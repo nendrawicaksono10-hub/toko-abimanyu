@@ -1,9 +1,18 @@
 <?php
 /**
- * UI-16 Halaman Detail Produk (PBI-13 / FR-05).
+ * UI-16 Halaman Detail Produk (FR-05, FR-45).
  * @var \App\Entity\Produk $produk
+ * @var \App\Entity\FotoProduk[] $daftarFoto foto tambahan
  */
-$fotoUtama = fotoProduk($produk->getFotoUrl());
+$galeri = [];
+if (fotoProduk($produk->getFotoUrl())) {
+    $galeri[] = $produk->getFotoUrl();
+}
+foreach ($daftarFoto as $f) {
+    if (fotoProduk($f->getFotoUrl())) {
+        $galeri[] = $f->getFotoUrl();
+    }
+}
 $stok = $produk->getStok();
 $ambang = (int) config('toko.ambang_stok_menipis', 5);
 $diKeranjang = (new \App\Controller\KeranjangController())->jumlahDiKeranjang($produk->getIdProduk());
@@ -15,7 +24,7 @@ $spes = [
     'Material'   => $produk->getMaterial(),
     'Ukuran'     => $produk->getUkuran(),
     'Dimensi (P x L x T)' => $produk->getDimensi(),
-    'Stok tersedia' => $stok > 0 ? $stok . ' unit' : 'Habis',
+    'Stok tersedia' => $stok > 0 ? $stok . ' unit' : 'Habis', // stok fisik dikurangi barang di keranjang pelanggan
 ];
 ?>
 <div class="wadah pt-space-lg">
@@ -32,11 +41,11 @@ $spes = [
   </div>
 
   <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl lg:gap-space-2xl">
-    <!-- Foto Utama Produk -->
-    <div class="lg:col-span-7 flex flex-col gap-space-md">
+    <!-- GalFoto -->
+    <div class="lg:col-span-7 flex flex-col gap-space-md" data-galeri>
       <div class="relative aspect-square sm:aspect-[4/3] rounded-3xl overflow-hidden bg-surface-muted border border-border-warm">
-        <?php if ($fotoUtama): ?>
-          <img src="<?= e($fotoUtama) ?>" alt="<?= e($produk->getNama()) ?>" class="w-full h-full object-cover">
+        <?php if ($galeri): ?>
+          <img data-galeri-utama src="<?= e(fotoProduk($galeri[0])) ?>" alt="<?= e($produk->getNama()) ?>" class="w-full h-full object-cover">
         <?php else: ?>
           <?= \App\Core\View::partial('partials/foto-produk', ['foto' => null, 'kategori' => $produk->getNamaKategori(), 'alt' => 'Foto produk belum tersedia', 'ikonKelas' => 'text-[140px]']) ?>
         <?php endif; ?>
@@ -46,6 +55,16 @@ $spes = [
           <span class="absolute top-4 left-4 chip bg-error-container text-on-error-container border-error-container">Habis</span>
         <?php endif; ?>
       </div>
+      <?php if (count($galeri) > 1): ?>
+        <div class="grid grid-cols-5 gap-2 sm:gap-space-md">
+          <?php foreach ($galeri as $i => $g): ?>
+            <button type="button" data-galeri-thumb="<?= e(fotoProduk($g)) ?>" aria-label="Lihat foto <?= $i + 1 ?>"
+              class="aspect-square rounded-xl overflow-hidden border bg-surface-subtle <?= $i === 0 ? 'border-primary border-2' : 'border-border-warm hover:border-primary' ?>">
+              <img src="<?= e(fotoProduk($g)) ?>" alt="" class="w-full h-full object-cover" loading="lazy">
+            </button>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
     </div>
     <!-- Informasi produk -->
     <div class="lg:col-span-5 flex flex-col gap-space-lg">

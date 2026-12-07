@@ -18,7 +18,7 @@ $qs = ['status' => $status, 'q' => $q, 'hal' => $pg->halaman > 1 ? $pg->halaman 
 <?php if ($lewatBatas): ?>
   <div class="flex items-start gap-3 px-4 py-3 rounded-xl border border-primary bg-surface-muted">
     <span class="material-symbols-outlined">schedule</span>
-    <p class="font-body-sm text-body-sm"><strong><?= $lewatBatas ?> pesanan</strong> Transfer Bank/QRIS melewati batas waktu pembayaran <?= (int) config('toko.batas_waktu_bayar_jam', 24) ?> jam dan ditandai <strong>Lewat batas bayar</strong>. Pesanan tersebut dapat dibatalkan melalui Detail Pesanan.</p>
+    <p class="font-body-sm text-body-sm"><strong><?= $lewatBatas ?> pesanan</strong> Transfer Bank/QRIS melewati batas waktu pembayaran <?= (int) config('toko.batas_waktu_bayar_jam', 24) ?> jam dan ditandai <strong>Lewat batas bayar</strong>. Pesanan tersebut dapat dibatalkan; stok akan dikembalikan otomatis.</p>
   </div>
 <?php endif; ?>
 
@@ -135,6 +135,7 @@ $qs = ['status' => $status, 'q' => $q, 'hal' => $pg->halaman > 1 ? $pg->halaman 
           <?php if ($pb): ?>
             <div class="flex items-center justify-between gap-2"><span class="font-body-sm text-body-sm"><?= e($pb->getMetode()) ?></span><?= \App\Core\View::partial('partials/badge', ['status' => $pb->getStatusPembayaran()]) ?></div>
             <?php if ($detail['lewatBatas']): ?><span class="chip bg-error-container text-on-error-container border-error-container w-fit">Lewat batas bayar</span><?php endif; ?>
+            <a href="<?= e(url('admin/pembayaran/' . $ps->getIdPesanan())) ?>" class="font-label-sm text-label-sm underline underline-offset-4 w-fit">Lihat verifikasi pembayaran →</a>
           <?php endif; ?>
         </div>
         <!-- TlStatusAdmin -->
@@ -159,7 +160,7 @@ $qs = ['status' => $status, 'q' => $q, 'hal' => $pg->halaman > 1 ? $pg->halaman 
             <select id="status-baru" name="status" class="input flex-1" required>
               <option value="">Pilih status baru</option>
               <?php foreach ($detail['transisi'] as $t): $terkunci = $t === 'Diproses' && !$detail['bolehDiproses']; ?>
-                <option value="<?= e($t) ?>" <?= $terkunci ? 'disabled' : '' ?> <?= $t === 'Dibatalkan' ? 'data-peringatan="Batalkan pesanan ' . e($ps->getKodePesanan()) . '? Status yang dibatalkan tidak dapat diubah lagi."' : '' ?>><?= e($t) ?><?= $terkunci ? ' — pembayaran belum Lunas' : '' ?></option>
+                <option value="<?= e($t) ?>" <?= $terkunci ? 'disabled' : '' ?> <?= $t === 'Dibatalkan' ? 'data-peringatan="Batalkan pesanan ' . e($ps->getKodePesanan()) . '? Stok seluruh item akan dikembalikan dan status tidak dapat diubah lagi."' : '' ?>><?= e($t) ?><?= $terkunci ? ' — pembayaran belum Lunas' : '' ?></option>
               <?php endforeach; ?>
             </select>
             <button type="submit" class="btn-primer">Simpan Perubahan Status</button>

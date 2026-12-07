@@ -89,22 +89,24 @@ $labelUrut = ['terbaru' => 'Terbaru', 'termurah' => 'Harga Termurah', 'termahal'
     <div class="kartu p-space-2xl text-center flex flex-col items-center gap-3">
       <span class="material-symbols-outlined text-[44px] text-outline">search_off</span>
       <h2 class="font-headline-sm text-headline-sm text-ink">Produk tidak ditemukan</h2>
-      <p class="font-body-md text-body-md text-secondary max-w-md">Coba kata kunci lain atau pilih kategori “Semua Perabot” untuk melihat seluruh koleksi kami.</p>
+      <p class="font-body-md text-body-md text-secondary max-w-md">Coba kata kunci lain, pilih kategori “Semua”, atau gunakan fitur rekomendasi.</p>
       <div class="flex flex-wrap justify-center gap-3 mt-2">
-        <a href="<?= e(url('katalog')) ?>" class="btn-primer">Tampilkan Semua Produk</a>
+        <a href="<?= e(url('katalog')) ?>" class="btn-sekunder">Tampilkan Semua Produk</a>
+        <a href="<?= e(url('rekomendasi')) ?>" class="btn-primer">Coba Rekomendasi</a>
       </div>
     </div>
   <?php endif; ?>
 
-  <!-- Bantuan WhatsApp -->
+  <!-- Banner rekomendasi (extend) -->
   <section class="mt-space-3xl rounded-3xl bg-surface-subtle border border-border-warm p-space-lg md:p-space-2xl flex flex-col md:flex-row md:items-center justify-between gap-space-lg">
     <div class="max-w-xl">
-      <span class="eyebrow">Bantuan Pelanggan</span>
+      <span class="eyebrow">Rekomendasi Produk</span>
       <h2 class="font-headline-sm text-headline-sm md:text-headline-md text-ink mt-1">Bingung Memilih Perabot?</h2>
-      <p class="font-body-sm text-body-sm text-secondary mt-2">Hubungi admin Toko Abimanyu melalui WhatsApp untuk konsultasi ukuran, material, atau ketersediaan produk.</p>
+      <p class="font-body-sm text-body-sm text-secondary mt-2">Isi ruangan, budget, gaya, material, dan ukuran yang Anda inginkan — sistem akan menampilkan produk yang paling sesuai.</p>
     </div>
     <div class="flex flex-wrap gap-3">
-      <a href="<?= e(waLink('Halo Toko Abimanyu, saya butuh bantuan memilih perabot.')) ?>" target="_blank" rel="noopener" class="btn-primer"><span class="material-symbols-outlined text-[18px]">chat</span>Tanya via WhatsApp</a>
+      <a href="<?= e(url('rekomendasi')) ?>" class="btn-primer">Minta Rekomendasi</a>
+      <a href="<?= e(waLink('Halo Toko Abimanyu, saya butuh bantuan memilih perabot.')) ?>" target="_blank" rel="noopener" class="btn-sekunder">Tanya via WhatsApp</a>
     </div>
   </section>
 </div>

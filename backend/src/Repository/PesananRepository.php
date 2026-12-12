@@ -5,7 +5,7 @@ use App\Entity\Pesanan;
 use App\Entity\RiwayatStatusPesanan;
 
 /**
- * Akses data tabel pesanan & riwayat_status_pesanan (Progres Sprint 4: PBI-31..34, PBI-55, PBI-56).
+ * Akses data tabel pesanan & riwayat_status_pesanan.
  */
 class PesananRepository extends Repository
 {
@@ -25,7 +25,7 @@ class PesananRepository extends Repository
         return $row ? Pesanan::fromArray($row) : null;
     }
 
-    /** PBI-33 (FR-08): ID pesanan DAN kontak wajib cocok. */
+    /** Query #2: ID pesanan DAN kontak wajib cocok (FR-08). */
     public function findByIdDanKontak(int $id, string $kontak): ?Pesanan
     {
         $st = $this->pdo->prepare('SELECT * FROM pesanan WHERE idPesanan = ? AND kontak = ?');
@@ -34,7 +34,7 @@ class PesananRepository extends Repository
         return $row ? Pesanan::fromArray($row) : null;
     }
 
-    /** PBI-32: kunci baris pesanan selama transaksi ubah status. */
+    /** Algoritma #4 langkah 2: kunci baris pesanan selama transaksi. */
     public function findStatusForUpdate(int $id): ?string
     {
         $st = $this->pdo->prepare('SELECT status FROM pesanan WHERE idPesanan = ? FOR UPDATE');
@@ -49,7 +49,7 @@ class PesananRepository extends Repository
         $st->execute([$status, $id]);
     }
 
-    /** PBI-56 (FR-47): catat perubahan status dalam transaksi yang sama. */
+    /** Query #13(a): catat perubahan status dalam transaksi yang sama. */
     public function simpanRiwayatStatus(int $idPesanan, string $statusLama, string $statusBaru, string $oleh): void
     {
         $st = $this->pdo->prepare('INSERT INTO riwayat_status_pesanan (idPesanan, statusLama, statusBaru, waktu, oleh) VALUES (?, ?, ?, NOW(), ?)');
@@ -57,7 +57,7 @@ class PesananRepository extends Repository
     }
 
     /**
-     * PBI-56 (FR-47): linimasa status suatu pesanan.
+     * Query #13(b): linimasa status suatu pesanan.
      * @return RiwayatStatusPesanan[]
      */
     public function findRiwayatStatus(int $idPesanan): array
@@ -96,7 +96,9 @@ class PesananRepository extends Repository
         return (int) $st->fetchColumn();
     }
 
-    /** PBI-31 & PBI-55: daftar pesanan admin, terbaru di atas, beserta penanda Lewat batas bayar. */
+    /**
+     * Daftar pesanan admin (UI-20), terbaru di atas, beserta penanda Lewat batas bayar (Query #11).
+     */
     public function findAll(string $status, string $kataKunci, int $limit, int $offset, int $batasJam): array
     {
         [$where, $params] = $this->filterDaftar($status, $kataKunci);
@@ -114,7 +116,7 @@ class PesananRepository extends Repository
         return $st->fetchAll();
     }
 
-    /** Jumlah pesanan per status (tab filter admin). */
+    /** Jumlah pesanan per status (untuk tab filter admin). */
     public function hitungPerStatus(): array
     {
         $rows = $this->pdo->query('SELECT status, COUNT(*) AS n FROM pesanan GROUP BY status')->fetchAll();
@@ -125,7 +127,7 @@ class PesananRepository extends Repository
         return $out;
     }
 
-    /** PBI-55 (FR-43): jumlah pesanan lewat batas waktu pembayaran. */
+    /** Query #11: jumlah pesanan lewat batas waktu pembayaran. */
     public function hitungLewatBatas(int $batasJam): int
     {
         $st = $this->pdo->query("SELECT COUNT(*) FROM pesanan p JOIN pembayaran b ON b.idPesanan = p.idPesanan
@@ -135,13 +137,35 @@ class PesananRepository extends Repository
         return (int) $st->fetchColumn();
     }
 
-    /** Pesanan masuk yang menunggu konfirmasi (badge menu Pesanan & dashboard, FR-12). */
+    /** Pesanan masuk yang menunggu konfirmasi (dashboard, FR-12). */
     public function hitungPesananBaru(): int
     {
         return (int) $this->pdo->query("SELECT COUNT(*) FROM pesanan WHERE status = 'Menunggu Konfirmasi'")->fetchColumn();
     }
 
-    /** Pesanan terbaru untuk dashboard (PBI-42 / FR-12). */
+    /**
+     * Query #7: rekap penjualan per tanggal.
+     * Total transaksi mengecualikan pesanan Dibatalkan; pendapatan hanya pembayaran Lunas (FR-18).
+     */
+    public function rekapPeriode(string $awal, string $akhir): array
+    {
+        $st = $this->pdo->prepare("SELECT DATE(p.tanggal) AS tanggal,
+                    COUNT(*) AS jumlahTransaksi,
+                    COALESCE(SUM(CASE WHEN b.statusPembayaran = 'Lunas' THEN p.totalHarga ELSE 0 END), 0) AS pendapatan
+                FROM pesanan p JOIN pembayaran b ON b.idPesanan = p.idPesanan
+                WHERE p.status <> 'Dibatalkan'
+                  AND p.tanggal >= ? AND p.tanggal < DATE_ADD(?, INTERVAL 1 DAY)
+                GROUP BY DATE(p.tanggal)
+                ORDER BY tanggal");
+        $st->execute([$awal, $akhir]);
+        return array_map(fn($r) => [
+            'tanggal' => $r['tanggal'],
+            'jumlahTransaksi' => (int) $r['jumlahTransaksi'],
+            'pendapatan' => (float) $r['pendapatan'],
+        ], $st->fetchAll());
+    }
+
+    /** Pesanan terbaru untuk dashboard. */
     public function pesananTerbaru(int $limit = 5): array
     {
         $st = $this->pdo->query("SELECT p.idPesanan, p.tanggal, p.namaPelanggan, p.totalHarga, p.status, b.metode, b.statusPembayaran

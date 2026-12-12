@@ -1,0 +1,32 @@
+{
+    "name": "toko-abimanyu/backend",
+    "description": "Backend PHP native Website E-Commerce & Sistem Rekomendasi Produk UMKM Perabotan Rumah (Toko Abimanyu)",
+    "type": "project",
+    "license": "proprietary",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-pdo_mysql": "*",
+        "ext-fileinfo": "*",
+        "ext-gd": "*",
+        "ext-mbstring": "*",
+        "ext-zip": "*",
+        "dompdf/dompdf": "^3.0",
+        "phpoffice/phpspreadsheet": "^2.1 || ^3.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "App\\": "src/"
+        },
+        "files": [
+            "src/Core/helpers.php"
+        ]
+    },
+    "config": {
+        "platform": {
+            "php": "8.1.0"
+        },
+        "optimize-autoloader": true,
+        "sort-packages": true
+    }
+}

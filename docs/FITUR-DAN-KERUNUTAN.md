@@ -1,59 +1,83 @@
-# Peta Backlog Sprint 1–5 & Kerunutan SKPL → Kode
+# Peta Kebutuhan SKPL → Kode
+
+Gunakan tabel ini untuk menelusuri setiap kebutuhan di SKPL-0001 Revisi D ke berkas kode yang merealisasikannya (berguna saat pengujian dan pemeliharaan).
 
 Singkatan path: `C/` = `backend/src/Controller/`, `R/` = `backend/src/Repository/`, `V/` = `frontend/views/`.
 
-## Backlog Selesai (Sprint 1 – Sprint 5)
+## Kebutuhan fungsional
 
-| PBI | Sprint | FR/NFR | Fitur | Berkas Utama |
+| FR | Kebutuhan | Rute | Controller / Repository | View |
 |---|---|---|---|---|
-| PBI-01 | Sprint 1 | NFR-06 | Struktur folder berlapis & konfigurasi di luar `public/` | `backend/`, `frontend/`, `public/`, `backend/config/config.example.php` |
-| PBI-02 | Sprint 1 | Subbab 4.6, NFR-07 | Skema 9 tabel + indeks + data awal admin, kategori, produk | `backend/database/schema.sql`, `backend/database/seed.sql` |
-| PBI-03 | Sprint 1 | NFR-05, NFR-11 | Koneksi PDO prepared statement & penanganan error terpusat | `backend/src/Core/Database.php`, `ErrorHandler.php`, `V/errors/404.php`, `500.php` |
-| PBI-04 | Sprint 1 | NFR-01, NFR-09 | Tampilan dasar responsif (HP, tablet, desktop) | `V/layouts/pelanggan.php`, `admin.php`, `polos.php`, `public/assets/css/app.css` |
-| PBI-06 | Sprint 1 | FR-11 | Login admin (`password_verify`, regenerasi sesi) | `C/AuthController::formLogin`, `login`, `R/AdminRepository`, `V/admin/auth/login.php` |
-| PBI-07 | Sprint 1 | NFR-05 | Proteksi halaman admin (wajib login) & token CSRF | `backend/src/Core/Router.php`, `Csrf.php`, `Session.php`, `C/AuthController::cekSesi` |
-| PBI-08 | Sprint 1 | FR-26 | Logout admin | `C/AuthController::logout` |
-| PBI-09 | Sprint 1 | FR-14 | Kelola kategori (tambah, ubah, hapus) | `C/ProdukController::kelolaKategori/simpanKategori/hapusKategori`, `R/KategoriRepository`, `V/admin/kategori/index.php` |
-| PBI-10 | Sprint 2 | FR-13 | Kelola produk (tambah, ubah, hapus dengan proteksi riwayat) | `C/ProdukController`, `R/ProdukRepository`, `V/admin/produk/index.php`, `form.php` |
-| PBI-11 | Sprint 2 | FR-28 | Unggah foto utama produk (validasi isi, nama acak, no-exec) | `backend/src/Core/ImageUploader.php`, `public/uploads/.htaccess`, `public/assets/js/unggah.js` |
-| PBI-12 | Sprint 2 | FR-02 | Halaman katalog produk aktif | `C/ProdukController::getKatalog`, `R/ProdukRepository::search`, `V/pelanggan/katalog/index.php` |
-| PBI-13 | Sprint 2 | FR-05 | Halaman detail produk | `C/ProdukController::getDetail`, `V/pelanggan/produk/detail.php` |
-| PBI-14 | Sprint 2 | FR-01 | Halaman beranda (produk unggulan & kategori populer) | `C/ProdukController::getBeranda`, `V/pelanggan/beranda/index.php` |
-| PBI-15 | Sprint 2 | FR-03 | Pencarian produk aman (parameter terikat) | `R/ProdukRepository::search`, `R/Repository::filterKataKunci` |
-| PBI-16 | Sprint 2 | FR-04 | Filter produk per kategori (bekerja bersama pencarian) | `C/ProdukController::getKatalog`, `V/pelanggan/katalog/index.php` |
-| PBI-17 | Sprint 2 | FR-27 | Ubah password admin | `C/AuthController::formUbahPassword`, `ubahPassword`, `V/admin/auth/password.php` |
-| PBI-18 | Sprint 3 | FR-15 | Kelola stok produk | `C/StokController`, `V/admin/stok/index.php` |
-| PBI-19 | Sprint 3 | FR-24, FR-29 | Peringatan stok menipis (ambang dari konfigurasi) | `C/StokController::getDaftarStokMenipis`, `R/ProdukRepository::getStokMenipis`, `V/layouts/admin.php` |
-| PBI-20 | Sprint 3 | FR-19, NFR-11 | Atribut rekomendasi & dimensi di form produk & halaman atribut | `C/ProdukController::formAtribut`, `updateAtribut`, `V/admin/produk/form.php`, `V/admin/atribut/index.php` |
-| PBI-21 | Sprint 3 | FR-06 | Keranjang belanja dengan reservasi stok 30 menit (tabel `keranjang`) | `C/KeranjangController`, `R/KeranjangRepository`, `V/pelanggan/keranjang/index.php`, `public/assets/js/keranjang.js` |
-| PBI-22 | Sprint 3 | FR-07, FR-20, FR-32, NFR-11 | Form checkout & pilihan metode pembayaran (Transfer, QRIS, COD) | `C/PesananController::bukaCheckout`, `validasiInput`, `V/pelanggan/checkout/form.php` |
-| PBI-23 | Sprint 3 | FR-21, FR-22, FR-23 | Simpan pesanan & konversi reservasi stok atomik (`BEGIN/COMMIT/ROLLBACK`) | `C/PesananController::buatPesanan`, `R/KeranjangRepository`, `R/PesananRepository`, `R/DetailPesananRepository` |
-| PBI-24 | Sprint 3 | FR-21 | Halaman konfirmasi pesanan (`ORD-nnnnnn`) | `C/PesananController::berhasil`, `V/pelanggan/checkout/berhasil.php` |
-| PBI-25 | Sprint 3 | FR-31 | Anti-spam checkout (honeypot, CSRF, token ganda, rate limit) | `C/PesananController::buatPesanan`, `backend/src/Core/RateLimiter.php` |
-| PBI-26 | Sprint 3 | FR-09 | Tombol chat WhatsApp ke admin (tautan `wa.me` ter-encode) | `C/PesananController::buatTautanWA`, `waLink()` di `Core/helpers.php` |
-| PBI-52 | Sprint 3 | FR-13, FR-42 | Nonaktifkan & aktifkan kembali produk | `C/ProdukController::ubahStatusAktif`, `hapus`, `R/ProdukRepository::updateAktif` |
-| PBI-53 | Sprint 3 | FR-02, FR-44, NFR-07 | Pagination (12 katalog / 20 admin) & urutan katalog daftar putih | `backend/src/Core/Paginator.php`, `R/ProdukRepository::URUTAN`, `V/partials/pagination.php` |
-| PBI-54 | Sprint 3 | FR-41, FR-08 | Persetujuan Kebijakan Privasi & normalisasi format nomor WA | `C/PesananController::kebijakanPrivasi`, `normalisasiKontak()`, `V/pelanggan/halaman/kebijakan-privasi.php` |
-| PBI-27 | Sprint 4 | FR-37 | Membuat data pembayaran otomatis (`Belum Dibayar`) saat checkout | `C/PesananController::buatPesanan`, `R/PembayaranRepository::simpanAwal`, `Entity/Pembayaran.php` |
-| PBI-28 | Sprint 4 | FR-32, FR-34 | Halaman instruksi pembayaran (Transfer Bank, QRIS, COD) | `C/PembayaranController::getInstruksi`, `siapkanInstruksi`, `V/pelanggan/pembayaran/index.php`, `V/partials/instruksi-pembayaran.php` |
-| PBI-29 | Sprint 4 | FR-33 | Unggah bukti pembayaran pelanggan (non-COD, validasi tipe/ukuran) | `C/PembayaranController::formKonfirmasi`, `konfirmasiPembayaran`, `V/pelanggan/pembayaran/konfirmasi.php`, `V/partials/form-konfirmasi.php` |
-| PBI-30 | Sprint 4 | FR-39 | Riwayat bukti pembayaran (tidak menimpa riwayat lama) | `R/PembayaranRepository::simpanRiwayat`, `findRiwayat`, `Entity/RiwayatPembayaran.php`, `V/partials/riwayat-pembayaran.php` |
-| PBI-31 | Sprint 4 | FR-16 | Daftar & detail pesanan untuk admin | `C/PesananController::getSemuaPesanan`, `detail`, `getDetailPesanan`, `R/PesananRepository::findAll`, `V/admin/pesanan/index.php` |
-| PBI-32 | Sprint 4 | FR-17 | Ubah status pesanan admin sesuai Tabel 4.10 (transaksi + `FOR UPDATE`) | `C/PesananController::updateStatus`, `validasiTransisi`, `R/PesananRepository::findStatusForUpdate`, `updateStatus` |
-| PBI-33 | Sprint 4 | FR-08, FR-34 | Cek status pesanan pelanggan (ID pesanan + kontak WA) | `C/PesananController::formCekStatus`, `cekStatus`, `lihatStatus`, `R/PesananRepository::findByIdDanKontak`, `V/pelanggan/cek-status/index.php` |
-| PBI-34 | Sprint 4 | FR-38 | Aturan pesanan non-COD baru boleh Diproses setelah pembayaran Lunas | `C/PesananController::updateStatus`, `getDetailPesanan`, `V/admin/pesanan/index.php` |
-| PBI-35 | Sprint 4 | NFR-03 | Uji pesanan & reservasi stok bersamaan tanpa stok negatif / data parsial | `docs/KERANJANG-RESERVASI.md`, transaksi `BEGIN/COMMIT/ROLLBACK` + `FOR UPDATE` |
-| PBI-55 | Sprint 4 | FR-43 | Batas waktu pembayaran 24 jam & penanda *Lewat batas bayar* | `C/PembayaranController::siapkanInstruksi`, `R/PesananRepository::hitungLewatBatas`, `V/admin/pesanan/index.php` |
-| PBI-56 | Sprint 4 | FR-47 | Riwayat perubahan status pesanan (linimasa admin & pelanggan) | `R/PesananRepository::simpanRiwayatStatus`, `findRiwayatStatus`, `Entity/RiwayatStatusPesanan.php`, `V/admin/pesanan/index.php`, `V/pelanggan/cek-status/index.php` |
-| PBI-36 | Sprint 5 | FR-35, FR-36, FR-38, FR-40 | Halaman verifikasi pembayaran admin (terima/tolak, pratinjau bukti privat, riwayat) | `C/PembayaranController::getDaftarPembayaran`, `detail`, `terimaPembayaran`, `tolakPembayaran`, `lihatBukti`, `V/admin/pembayaran/index.php` |
-| PBI-37 | Sprint 5 | FR-30 | Mengembalikan stok otomatis saat pesanan dibatalkan dalam satu transaksi | `C/PesananController::updateStatus`, `R/ProdukRepository::tambahStok` |
-| PBI-38 | Sprint 5 | FR-10 | Form preferensi rekomendasi pelanggan (ruangan, budget min/max, gaya, material, ukuran) | `C/RekomendasiController::index`, `Entity/PreferensiRekomendasi.php`, `V/pelanggan/rekomendasi/index.php`, `public/assets/js/rekomendasi.js` |
-| PBI-39 | Sprint 5 | FR-25, NFR-08 | Mesin rekomendasi rule-based scoring terpisah (bobot 3/3/2/2/1, skor 0 dieliminasi) | `backend/src/Service/MesinRekomendasi.php`, `R/ProdukRepository::getKandidatRekomendasi` |
-| PBI-40 | Sprint 5 | FR-10 | Halaman hasil rekomendasi terurut kecocokan + saran saat hasil kosong | `C/RekomendasiController::index`, `V/pelanggan/rekomendasi/index.php` |
-| PBI-41 | Sprint 5 | NFR-05 | Pengujian & penguatan keamanan (SQLi, XSS/CSP, CSRF, brute force, unggahan GD) | `docs/ANALISIS-KEAMANAN.md`, `backend/bootstrap.php`, `Core/ImageUploader.php`, `Core/RateLimiter.php` |
-| PBI-42 | Sprint 5 | FR-12 | Dashboard admin (KPI produk, pesanan, verifikasi, stok menipis, penjualan bulan ini) | `C/DashboardController::getRingkasan`, `R/PembayaranRepository::ringkasanPenjualan`, `R/PesananRepository::pesananTerbaru`, `V/admin/dashboard/index.php` |
-| PBI-57 | Sprint 5 | FR-28, FR-45 | Galeri foto produk maks. 5 foto (1 utama + 4 tambahan, hapus foto, thumbnail detail) | `Entity/FotoProduk.php`, `C/ProdukController::simpanProduk`, `hapusFoto`, `R/ProdukRepository::getFotoProduk`, `simpanFoto`, `hapusFoto`, `V/admin/produk/form.php`, `V/pelanggan/produk/detail.php`, `public/assets/js/galeri.js` |
+| FR-01 | Beranda: 8 produk unggulan, 6 kategori populer | `GET /` | `C/ProdukController::getBeranda`, `R/ProdukRepository::getProdukUnggulan` (Query #10a), `R/KategoriRepository::getKategoriPopuler` (#10b) | `V/pelanggan/beranda/index.php` |
+| FR-02 | Katalog 12/halaman, label Habis | `GET /katalog` | `ProdukController::getKatalog`, `ProdukRepository::search` | `V/pelanggan/katalog/index.php` |
+| FR-03 | Pencarian nama produk (huruf besar/kecil diabaikan, per kata, karakter khusus aman) | `?q=` | `ProdukRepository::search` (`KOLOM_CARI = ['p.nama']`) + `Repository::filterKataKunci()` | idem |
+| FR-04 | Filter kategori | `?kategori=` | `ProdukRepository::findByKategori/search` | idem |
+| FR-05, FR-45 | Detail + galeri 5 foto | `GET /produk/{id}` | `ProdukController::getDetail`, `ProdukRepository::getFotoProduk` | `V/pelanggan/produk/detail.php`, `public/assets/js/galeri.js` |
+| FR-06 | Keranjang (session) | `/keranjang*` | `C/KeranjangController` | `V/pelanggan/keranjang/index.php`, `js/keranjang.js` |
+| FR-07, FR-20..23, FR-31, FR-37, FR-41 | Pemesanan (Algoritma #2) | `GET/POST /checkout` | `C/PesananController::buatPesanan` | `V/pelanggan/checkout/form.php`, `berhasil.php` |
+| FR-08, FR-34, FR-47 | Cek status (ID + kontak, linimasa) | `/cek-status` | `PesananController::cekStatus/lihatStatus`, `PesananRepository::findByIdDanKontak` (Query #2), `findRiwayatStatus` (#13b) | `V/pelanggan/cek-status/index.php` |
+| FR-09 | Tautan WhatsApp + pesan otomatis | – | `PesananController::buatTautanWA`, `waLink()` di `Core/helpers.php` | berhasil, pembayaran, cek-status, footer |
+| FR-10, FR-25 | Rekomendasi (Algoritma #1) | `GET /rekomendasi` | `C/RekomendasiController`, `Service/MesinRekomendasi`, `ProdukRepository::getKandidatRekomendasi` (#3) | `V/pelanggan/rekomendasi/index.php`, `js/rekomendasi.js` |
+| FR-11, FR-26, FR-27 | Login, logout, ubah password | `/admin/login`, `/admin/logout`, `/admin/password` | `C/AuthController`, `R/AdminRepository` | `V/admin/auth/*` |
+| FR-12, FR-24 | Dashboard + stok menipis | `GET /admin` | `C/DashboardController`, `StokController::getDaftarStokMenipis` (#4) | `V/admin/dashboard/index.php` |
+| FR-13, FR-28, FR-42, FR-45 | CRUD produk, foto, nonaktif | `/admin/produk*` | `ProdukController::getDaftarProduk/tambah/ubah/hapus/ubahStatusAktif/hapusFoto`, `Core/ImageUploader` | `V/admin/produk/index.php`, `form.php` |
+| FR-14 | Kategori | `/admin/kategori*` | `ProdukController::kelolaKategori/simpanKategori/hapusKategori`, `R/KategoriRepository` | `V/admin/kategori/index.php` |
+| FR-15, FR-29 | Stok + ambang dari konfigurasi | `/admin/stok*` | `C/StokController` (Algoritma #3) | `V/admin/stok/index.php` |
+| FR-16, FR-17, FR-30, FR-38, FR-43 | Pesanan, alur status, kembalikan stok, lewat batas bayar | `/admin/pesanan*` | `PesananController::getSemuaPesanan/updateStatus` (Algoritma #4, Query #8, #11) | `V/admin/pesanan/index.php` |
+| FR-18, FR-46 | Laporan + ekspor PDF/Excel | `/admin/laporan*` | `C/LaporanController` (Algoritma #6), `PesananRepository::rekapPeriode` (#7) | `V/admin/laporan/index.php`, `pdf.php` |
+| FR-19 | Atribut rekomendasi | `/admin/atribut*` | `ProdukController::formAtribut/updateAtribut` | `V/admin/atribut/index.php` |
+| FR-32, FR-33, FR-39, FR-43 | Instruksi bayar, konfirmasi, riwayat, batas bayar | `/pembayaran/{id}*` | `C/PembayaranController::getInstruksi/konfirmasiPembayaran` (Algoritma #5, Query #9) | `V/pelanggan/pembayaran/*`, `partials/instruksi-pembayaran.php`, `form-konfirmasi.php` |
+| FR-35, FR-36, FR-38, FR-40 | Verifikasi pembayaran | `/admin/pembayaran*`, `/admin/bukti/{file}` | `PembayaranController::getDaftarPembayaran/terima/tolak/lihatBukti` | `V/admin/pembayaran/index.php` |
+| FR-44 | Urutan katalog (daftar putih) | `?urut=` | `ProdukRepository::URUTAN` | katalog |
 
-## Backlog Berikutnya (Sprint 6 — Belum Diimplementasikan)
+## Kebutuhan non-fungsional
 
-- **Sprint 6:** `PBI-43`–`PBI-51`, `PBI-58` (Laporan penjualan + ekspor PDF/Excel, optimasi performa, pengujian menyeluruh & SUS, backup otomatis, deployment hosting).
+| NFR | Penerapan |
+|---|---|
+| NFR-01 Usability | Alur katalog → detail → keranjang → checkout; pesan Bahasa Indonesia |
+| NFR-02 Performa | Indeks DB sesuai Tabel 4.20, CSS Tailwind diperkecil, font di-host sendiri, caching statis di `public/.htaccess`, `loading="lazy"` |
+| NFR-03 Keandalan | Transaksi BEGIN/COMMIT/ROLLBACK, `UPDATE ... WHERE stok >= ?` (Query #6), `SELECT ... FOR UPDATE` pada perubahan status & verifikasi |
+| NFR-05 Keamanan | `password_hash/verify`, PDO prepared statement, `e()`/htmlspecialchars, token CSRF di semua POST (`Core/Router`), cookie HttpOnly+SameSite(+Secure), `session_regenerate_id`, sesi 30 menit, validasi unggahan dari isi berkas + nama acak, `uploads/.htaccess` tanpa eksekusi skrip, bukti di `backend/storage/bukti` hanya via `/admin/bukti/*`, config di luar `public/` |
+| NFR-06 Pemeliharaan | Lapisan Boundary (views) – Controller – Repository – Entity, satu berkas per fitur |
+| NFR-07 Skalabilitas | Pagination 12 (katalog) & 20 (admin), indeks |
+| NFR-08 Ekstensibilitas | `Service/MesinRekomendasi` terpisah; bobot di konstanta `BOBOT` |
+| NFR-09 Portabilitas | Responsif mobile-first, sidebar admin off-canvas di layar kecil |
+| NFR-10 Pemulihan | `backend/scripts/backup.sh` + cron, retensi 7 salinan |
+| NFR-11 Ketahanan | `Core/ErrorHandler` (log + halaman umum), validasi server di semua form/parameter, halaman 404, placeholder gambar, cegah double submit (token sekali pakai + JS) |
+
+## Kelas perancangan (Tabel 4.9) → berkas
+
+| Kelas SKPL | Berkas |
+|---|---|
+| Entity: Produk, Kategori, Pesanan, DetailPesanan, Admin, Pembayaran, RiwayatPembayaran, FotoProduk, RiwayatStatusPesanan, PreferensiRekomendasi | `backend/src/Entity/*.php` |
+| ProdukRepository, KategoriRepository, PesananRepository, DetailPesananRepository, PembayaranRepository, AdminRepository | `backend/src/Repository/*.php` |
+| ProdukController, RekomendasiController, PesananController, StokController, LaporanController, AuthController, KeranjangController, DashboardController, PembayaranController | `backend/src/Controller/*.php` |
+| MesinRekomendasi | `backend/src/Service/MesinRekomendasi.php` |
+| Boundary (HalamanKatalogView, HalamanCheckoutView, ... HalamanVerifikasiPembayaranView) | template di `frontend/views/` (satu folder per fitur) |
+
+## Catatan interpretasi
+
+- **Kebutuhan perabot (rekomendasi):** dianggap cocok bila *setiap kata* kata kunci muncul pada nama produk atau nama kategori (mis. "kursi jati" cocok dengan "Kursi Makan Kayu Jati").
+- **Akses halaman pembayaran pelanggan:** tanpa login; akses diberikan pada sesi setelah checkout berhasil atau setelah ID pesanan + nomor kontak cocok di Cek Status.
+- **Pembatasan pesanan:** maks. 3 pesanan / 10 menit, dihitung per sesi **dan** per alamat IP (jejak IP disimpan di berkas, bukan tabel, agar skema tetap 9 tabel).
+- Pilihan dropdown atribut (ruangan/gaya/material) diambil dari `config.php` → `atribut` ditambah nilai yang sudah ada di database.
+
+---
+
+## Catatan revisi (Revisi D, Desember 2026)
+
+Sesuai SKPL-0001 Revisi D, penyimpangan November 2026 untuk FR-03 (pencarian multi-kolom), FR-13 (hapus produk berriwayat), dan FR-14 (hapus kategori terpakai dengan pindah produk) **dibatalkan**:
+
+| Kebutuhan | Implementasi sekarang |
+|---|---|
+| FR-03 Pencarian | Katalog pelanggan hanya mencari pada **nama produk** (per kata, huruf besar/kecil diabaikan, karakter `%`/`_` di-escape). Pencarian admin (produk & stok) tetap mencakup kategori/material/ruangan/gaya |
+| FR-13, FR-42 Hapus produk | Produk yang sudah ada di `detail_pesanan` **ditolak**: "Produk Tidak Dapat Dihapus: produk ini sudah tercatat pada riwayat pesanan. Nonaktifkan produk agar tidak tampil di katalog." FK `fk_detail_produk ON DELETE RESTRICT` sebagai pengaman |
+| FR-14 Hapus kategori | Kategori yang masih dipakai produk (aktif/nonaktif) **ditolak**: "Kategori Tidak Dapat Dihapus: kategori ini masih digunakan oleh N produk." |
+| Tabel 4.14 detail_pesanan | Kembali ke `idDetail, idPesanan, idProduk NOT NULL, jumlah, subtotal`; nama/kategori/foto diambil lewat JOIN |
+| UI-9 Form ubah produk | Stok tersedia read-only; perubahan stok lewat Manajemen Stok |
+
+Penyimpangan yang masih berlaku:
+
+| Kebutuhan | SKPL | Implementasi sekarang | Alasan |
+|---|---|---|---|
+| FR-06 Keranjang, Algoritma #2 Checkout | Keranjang di session; stok berkurang saat checkout | Keranjang di tabel `keranjang`; stok berkurang saat masuk keranjang dan disimpan 30 menit; checkout tidak mengurangi stok lagi | Permintaan mitra (reservasi stok); lihat docs/KERANJANG-RESERVASI.md |

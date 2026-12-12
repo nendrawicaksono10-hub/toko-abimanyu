@@ -9,6 +9,11 @@ declare(strict_types=1);
 define('BACKEND_PATH', __DIR__);
 define('ROOT_PATH', dirname(__DIR__));
 
+// Autoload Composer (Dompdf & PhpSpreadsheet) bila tersedia.
+if (is_file(__DIR__ . '/vendor/autoload.php')) {
+    require __DIR__ . '/vendor/autoload.php';
+}
+
 // Autoload kelas aplikasi: App\Controller\ProdukController -> src/Controller/ProdukController.php
 spl_autoload_register(function (string $class) {
     if (str_starts_with($class, 'App\\')) {
@@ -55,6 +60,7 @@ if (PHP_SAPI !== 'cli') {
     Session::start();
 
     // Lepas reservasi keranjang yang waktu simpannya habis (stok dikembalikan tepat satu kali).
+    // Dijalankan di awal setiap permintaan halaman pelanggan & admin; kegagalan hanya dicatat di log.
     try {
         (new App\Controller\KeranjangController())->lepasReservasiKedaluwarsa();
     } catch (\Throwable $e) {

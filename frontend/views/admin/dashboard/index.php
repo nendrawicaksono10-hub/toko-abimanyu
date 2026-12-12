@@ -19,7 +19,8 @@ $kpi = [
     'eyebrow' => 'Ringkasan Operasional',
     'judul'   => 'Dashboard',
     'deskripsi' => 'Pantau produk, pesanan masuk, pembayaran yang menunggu verifikasi, stok menipis, dan penjualan.',
-    'aksi'    => '<a href="' . e(url('admin/produk/tambah')) . '" class="btn-primer btn-kecil"><span class="material-symbols-outlined text-[18px]">add</span>Tambah Produk</a>',
+    'aksi'    => '<a href="' . e(url('admin/laporan')) . '" class="btn-sekunder btn-kecil"><span class="material-symbols-outlined text-[18px]">bar_chart</span>Laporan Penjualan</a>'
+               . '<a href="' . e(url('admin/produk/tambah')) . '" class="btn-primer btn-kecil"><span class="material-symbols-outlined text-[18px]">add</span>Tambah Produk</a>',
 ]) ?>
 
 <!-- KPI -->

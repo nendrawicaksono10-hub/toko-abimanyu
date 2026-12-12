@@ -26,9 +26,10 @@ $grup = [
         ['/admin/stok', 'Stok', 'inventory_2', false, 0],
         ['/admin/atribut', 'Atribut Rekomendasi', 'auto_awesome', false, 0],
     ],
-    'Transaksi & Verifikasi' => [
+    'Transaksi & Penjualan' => [
         ['/admin/pesanan', 'Pesanan', 'local_shipping', false, $badgePesanan],
         ['/admin/pembayaran', 'Pembayaran', 'payments', false, $badgeBayar],
+        ['/admin/laporan', 'Laporan Penjualan', 'analytics', false, 0],
     ],
 ];
 $link = function (string $path, string $label, string $ikon, bool $exact, int $badge): string {

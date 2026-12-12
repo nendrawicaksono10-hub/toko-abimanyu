@@ -1,5 +1,6 @@
 * text=auto eol=lf
 
+*.sh text eol=lf
 *.php text eol=lf
 *.sql text eol=lf
 *.js text eol=lf
@@ -15,5 +16,7 @@
 *.ico binary
 *.woff2 binary
 
+# Tandai pustaka pihak ketiga agar tidak mencemari statistik bahasa & diff GitHub
+backend/vendor/** linguist-vendored
 frontend/package-lock.json linguist-generated
 public/assets/css/app.css linguist-generated

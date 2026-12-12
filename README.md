@@ -1,58 +1,49 @@
-# Toko Abimanyu — Website E-Commerce & Sistem Rekomendasi Produk (Progres Sprint 1–5)
+# Toko Abimanyu — Website E-Commerce & Sistem Rekomendasi Produk
 
-Implementasi dokumen **SKPL-DPPL SKPL-0001 Revisi D** (Website E-Commerce & Sistem Rekomendasi Produk UMKM Perabotan Rumah) pada tahap penyelesaian **Sprint 1 hingga Sprint 5**.
+Implementasi dokumen **SKPL-DPPL SKPL-0001 Revisi D** (Website E-Commerce & Sistem Rekomendasi Produk UMKM Perabotan Rumah).
 
-| Lapisan    | Teknologi |
-|------------|-----------|
-| Backend    | PHP 8.1+ native (tanpa framework), PDO + prepared statement, pola **Boundary – Controller – Repository – Entity** |
-| Basis data | MySQL 8.0 / MariaDB 10.4+ (InnoDB, utf8mb4) — 10 tabel (9 sesuai kamus data + `keranjang`) |
-| Frontend   | HTML (template PHP) + **Tailwind CSS v4** (dikompilasi jadi 1 file CSS) + JavaScript murni |
+| Lapisan   | Teknologi |
+|-----------|-----------|
+| Backend   | PHP 8.1+ native (tanpa framework), PDO + prepared statement, pola **Boundary – Controller – Repository – Entity** |
+| Basis data| MySQL 8.0 / MariaDB 10.4+ (InnoDB, utf8mb4) — 10 tabel (9 sesuai kamus data + `keranjang`) |
+| Frontend  | HTML (template PHP) + **Tailwind CSS v4** (dikompilasi jadi 1 file CSS) + JavaScript murni |
+| Ekspor    | Dompdf (PDF) & PhpSpreadsheet (Excel .xlsx) via Composer — **sudah disertakan di `backend/vendor/`** |
 
-> **Mulai cepat (XAMPP, tanpa Composer / Node.js):**
-> 1. Clone repositori ini atau klik **Code → Download ZIP**, lalu letakkan folder `toko-abimanyu/` di dalam `htdocs` XAMPP.
-> 2. Buat database `toko_abimanyu` di phpMyAdmin, lalu impor `backend/database/schema.sql` diikuti `backend/database/seed.sql`.
-> 3. Buka `http://localhost/toko-abimanyu/` (konfigurasi bawaan XAMPP di `backend/config/config.php` dan 6 gambar bukti contoh sudah disertakan).
+> **Mulai cepat:** baca **[docs/SETUP.md](docs/SETUP.md)** — langkah lengkap dari instalasi XAMPP sampai website berjalan.
 >
-> Panduan lengkap: baca **[docs/SETUP.md](docs/SETUP.md)**.
+> **Siap langsung dijalankan di XAMPP (tanpa Composer / Node.js):**
+> 1. Clone repositori ini atau klik **Code → Download ZIP**, lalu letakkan folder `toko-abimanyu/` di `htdocs` XAMPP.
+> 2. Buat database `toko_abimanyu` di phpMyAdmin, lalu impor `backend/database/schema.sql` dan `backend/database/seed.sql`.
+> 3. Buka `http://localhost/toko-abimanyu/` (konfigurasi bawaan XAMPP di `backend/config/config.php` dan pustaka `backend/vendor/` sudah disertakan).
+>
+> **Sudah memakai versi sebelumnya?** Ikuti **SETUP.md bagian 10c** (`backend/database/migrasi-2026-11-keranjang.sql`) dan **10d** (`backend/database/migrasi-2026-12-kembali-skpl.sql` bila pernah menjalankan migrasi November lama).
 
----
+### Revisi Desember 2026 — Penyesuaian SKPL-0001 Revisi D
 
-## Status Progres Backlog
+- Produk yang sudah tercatat di riwayat pesanan **tidak dapat dihapus** (nonaktifkan saja); kategori yang masih dipakai produk **tidak dapat dihapus** (FR-13, FR-14, FR-42).
+- `detail_pesanan` kembali sesuai Tabel 4.14. **Basis data yang pernah menjalankan `migrasi-2026-11.sql` wajib menjalankan `backend/database/migrasi-2026-12-kembali-skpl.sql`** (lihat SETUP.md bagian 10d).
+- Form ubah produk tidak lagi menimpa stok tersedia; stok diubah lewat menu Manajemen Stok.
+- Pencarian katalog pelanggan hanya berdasarkan nama produk (FR-03, Query #1); pencarian admin tetap mencakup kategori/material/ruangan/gaya.
 
-### Selesai (Sprint 1 – Sprint 5)
+### Revisi 30 November 2026 — Keranjang dengan reservasi stok
 
-- **Sprint 1 — Fondasi, Autentikasi & Kategori (`PBI-01` s.d. `PBI-09`):**
-  - Struktur proyek berlapis (`backend/`, `frontend/`, `public/`, `docs/`), konfigurasi di luar `public/`.
-  - Skema basis data 10 tabel (`schema.sql`) + data awal admin, 8 kategori, 32 produk contoh, dan 9 pesanan contoh (`seed.sql`).
-  - Koneksi PDO prepared statement + penanganan error terpusat (`ErrorHandler`, halaman `404` & `500`), layout responsif HP/tablet/desktop.
-  - Login admin (`password_verify`, regenerasi sesi, rate limit), proteksi halaman admin + token CSRF, logout, dan manajemen kategori admin sesuai SKPL Revisi D.
-- **Sprint 2 — Katalog & Manajemen Produk (`PBI-10` s.d. `PBI-17`):**
-  - Manajemen produk admin (tambah, ubah tanpa menimpa stok tersedia, hapus dengan proteksi riwayat pesanan) + unggah foto utama (JPG/PNG/WebP maks. 2 MB).
-  - Beranda, katalog produk aktif, detail produk, pencarian nama produk (`FR-03`), filter kategori, dan ubah password admin.
-- **Sprint 3 — Stok, Keranjang Reservasi & Checkout (`PBI-18` s.d. `PBI-26`, `PBI-52` s.d. `PBI-54`):**
-  - Manajemen stok admin (`Stok Tersedia` + kolom `Di Keranjang`) + peringatan stok menipis (`ambang_stok_menipis = 5`), atribut rekomendasi (`/admin/atribut`), nonaktifkan/aktifkan produk (`PBI-52`), pagination & urutan katalog (`PBI-53`).
-  - Keranjang belanja dengan **reservasi stok 30 menit** di tabel `keranjang` (maks. 5 unit/produk, maks. 30 aksi/10 menit, pelepasan otomatis di `bootstrap.php` + cron opsional `backend/cron/lepas-reservasi.php`; detail di **[docs/KERANJANG-RESERVASI.md](docs/KERANJANG-RESERVASI.md)**).
-  - Checkout + metode pembayaran (`Transfer Bank`, `QRIS`, `COD`), Kebijakan Privasi & normalisasi WA (`PBI-54`), anti-spam (`PBI-25`), konfirmasi `ORD-nnnnnn`, dan tombol WhatsApp otomatis (`PBI-26`).
-- **Sprint 4 — Pembayaran Pelanggan, Cek Status & Kelola Pesanan Admin (`PBI-27` s.d. `PBI-35`, `PBI-55`, `PBI-56`):**
-  - Pembuatan data pembayaran otomatis saat checkout (`PBI-27`), halaman instruksi pembayaran + batas waktu 24 jam (`PBI-28`, `PBI-55`), unggah & riwayat bukti pembayaran (`PBI-29`, `PBI-30`).
-  - Cek status pesanan pelanggan (`/cek-status`) + linimasa status (`PBI-33`, `PBI-56`), serta kelola & ubah status pesanan admin (`/admin/pesanan`) dengan penanda *Lewat batas bayar* dan aturan non-COD wajib Lunas (`PBI-31`, `PBI-32`, `PBI-34`).
-- **Sprint 5 — Verifikasi Pembayaran, Rekomendasi, Dashboard, Galeri 5 Foto & Keamanan (`PBI-36` s.d. `PBI-42`, `PBI-57`):**
-  - **Verifikasi Pembayaran Admin (`PBI-36`):** halaman `/admin/pembayaran`, filter status, pratinjau bukti privat lewat `/admin/bukti/{file}`, riwayat konfirmasi, tombol Terima (status `Lunas` & pesanan non-COD otomatis `Diproses`) dan Tolak wajib alasan.
-  - **Pengembalian stok saat pembatalan (`PBI-37`):** pembatalan pesanan di `/admin/pesanan` otomatis mengembalikan stok seluruh item tepat satu kali dalam transaksi yang sama.
-  - **Sistem Rekomendasi Produk (`PBI-38`–`PBI-40`):** form preferensi (`/rekomendasi`), kelas terpisah `MesinRekomendasi` (bobot ruangan +3, kebutuhan +3, gaya +2, material +2, ukuran +1; budget & stok disaring di query; skor 0 dieliminasi), dan tampilan hasil terurut kecocokan.
-  - **Pengujian & penguatan keamanan (`PBI-41`):** audit SQLi, XSS, CSP, CSRF, brute force, IDOR, dan unggahan re-encode GD — lihat **[docs/ANALISIS-KEAMANAN.md](docs/ANALISIS-KEAMANAN.md)**.
-  - **Dashboard Admin (`PBI-42`):** ringkasan operasional (`/admin`) mencakup total produk, pesanan masuk, pembayaran menunggu verifikasi, daftar stok menipis, penjualan bulan ini, serta daftar pesanan & verifikasi terbaru.
-  - **Galeri 5 Foto Produk (`PBI-57`):** form produk admin menerima 1 foto utama + maksimal 4 foto tambahan (`foto_produk`) dengan tombol hapus foto tambahan, serta galeri thumbnail di halaman detail produk pelanggan (`galeri.js`).
+- Stok langsung berkurang saat produk masuk keranjang; barang disimpan **30 menit** sejak keranjang terakhir diubah, lalu otomatis dikembalikan bila tidak di-checkout.
+- Maks. 5 unit per produk dan 30 aksi keranjang per 10 menit. Checkout tidak mengurangi stok lagi.
+- Halaman Stok admin menampilkan kolom **Di Keranjang**; nilai yang diisi admin adalah **stok tersedia**.
+- **Instalasi lama wajib menjalankan** `backend/database/migrasi-2026-11-keranjang.sql` (lihat SETUP.md bagian 10c). Detail & cara uji 8 kasus: **[docs/KERANJANG-RESERVASI.md](docs/KERANJANG-RESERVASI.md)**.
 
-### Direncanakan pada Sprint Terakhir (Sprint 6)
-- **Sprint 6:** Laporan penjualan per periode & ekspor PDF/Excel (`PBI-43`, `PBI-58`), optimasi performa (`PBI-44`), pengujian menyeluruh & SUS (`PBI-45`, `PBI-48`, `PBI-51`), backup otomatis (`PBI-49`), serta deployment hosting & serah terima (`PBI-46`, `PBI-47`, `PBI-50`).
+### Revisi November 2026
+
+- Tampilan baru "Earthy Warm Editorial" untuk seluruh halaman pelanggan & admin ([docs/PERUBAHAN-FRONTEND.md](docs/PERUBAHAN-FRONTEND.md)).
+- Pencarian tidak lagi sensitif: huruf besar/kecil diabaikan dan kata dicocokkan satu per satu (sejak Revisi D hanya pada nama produk untuk katalog pelanggan).
+- Penguatan keamanan: batas percobaan login & cek status, CSP, rotasi token CSRF, re-encode gambar unggahan, detail error hanya untuk akses lokal. Lihat **[docs/ANALISIS-KEAMANAN.md](docs/ANALISIS-KEAMANAN.md)**.
 
 ---
 
 ## Login admin awal
 
 | URL | Username | Password |
-|---|---|---|
+|-----|----------|----------|
 | `http://localhost/toko-abimanyu/admin/login` | `admin` | `Abimanyu#2026` |
 
 Segera ganti password lewat menu **Ubah Password** setelah login pertama.
@@ -63,68 +54,98 @@ Segera ganti password lewat menu **Ubah Password** setelah login pertama.
 
 ```
 toko-abimanyu/
-├── backend/                     ← BACKEND (PHP) — tidak bisa diakses dari browser
-│   ├── bootstrap.php            ← autoload, konfigurasi, sesi, error handler, lepas reservasi
-│   ├── routes.php               ← daftar URL Sprint 1–5 → Controller
+├── backend/                 ← BACKEND (PHP) — tidak bisa diakses dari browser
+│   ├── bootstrap.php        ← autoload, konfigurasi, sesi, error handler
+│   ├── routes.php           ← daftar seluruh URL → Controller
 │   ├── config/
-│   │   ├── config.example.php   ← templat konfigurasi
-│   │   └── config.php           ← konfigurasi bawaan XAMPP
+│   │   ├── config.example.php
+│   │   └── config.php       ← kredensial DB, rekening, QRIS, WhatsApp, ambang stok, batas keranjang
 │   ├── cron/
-│   │   └── lepas-reservasi.php  ← cron opsional pelepasan reservasi keranjang kedaluwarsa
+│   │   └── lepas-reservasi.php ← cron opsional pelepasan reservasi keranjang kedaluwarsa
 │   ├── database/
-│   │   ├── schema.sql           ← DDL 10 tabel + indeks (9 tabel SKPL + keranjang)
-│   │   ├── seed.sql             ← data awal: admin, 8 kategori, 32 produk, 9 pesanan contoh
-│   │   ├── migrasi-2026-11-keranjang.sql    ← migrasi tabel keranjang (untuk DB lama)
-│   │   └── migrasi-2026-12-kembali-skpl.sql ← migrasi detail_pesanan kembali ke SKPL Revisi D
+│   │   ├── schema.sql       ← DDL 10 tabel + indeks (SKPL 4.6 + keranjang)
+│   │   ├── seed.sql         ← data awal: admin, 8 kategori, 32 produk, 9 pesanan contoh
+│   │   ├── migrasi-2026-11-keranjang.sql    ← migrasi tabel keranjang untuk instalasi lama
+│   │   └── migrasi-2026-12-kembali-skpl.sql ← migrasi kembali ke SKPL Revisi D (bila perlu)
 │   ├── src/
-│   │   ├── Core/                ← Router, Database, Session, Csrf, Validator, ImageUploader, Paginator, RateLimiter, AksesPesanan, ...
-│   │   ├── Entity/              ← Admin, Kategori, Produk, FotoProduk, PreferensiRekomendasi, Pesanan, DetailPesanan, Pembayaran, RiwayatPembayaran, RiwayatStatusPesanan
-│   │   ├── Repository/          ← AdminRepository, KategoriRepository, ProdukRepository, KeranjangRepository, PesananRepository, DetailPesananRepository, PembayaranRepository
-│   │   ├── Controller/          ← AuthController, DashboardController, ProdukController, StokController, KeranjangController, PesananController, PembayaranController, RekomendasiController
+│   │   ├── Core/            ← infrastruktur: Router, Database, Session, Csrf, Validator, ImageUploader, ...
+│   │   ├── Entity/          ← Produk, Kategori, Pesanan, DetailPesanan, Pembayaran, RiwayatPembayaran, ...
+│   │   ├── Repository/      ← akses data per tabel (SQL ada di sini)
+│   │   ├── Controller/      ← logika per fitur (Produk, Keranjang, Pesanan, Pembayaran, Rekomendasi, Stok, Laporan, Auth, Dashboard)
 │   │   └── Service/
 │   │       └── MesinRekomendasi.php   ← algoritma rule-based scoring (terpisah, NFR-08)
 │   ├── storage/
-│   │   ├── bukti/               ← bukti pembayaran privat (disertai 6 contoh bukti transfer)
-│   │   ├── logs/                ← log kesalahan server (`app.log`)
-│   │   └── ratelimit/           ← jejak anti-spam checkout, login, cek status
-│   └── .htaccess                ← memblokir akses langsung browser
+│   │   ├── bukti/           ← bukti pembayaran (PRIVAT, hanya admin)
+│   │   ├── logs/app.log     ← log kesalahan server
+│   │   └── ratelimit/       ← jejak anti-spam pesanan
+│   ├── scripts/backup.sh    ← backup harian DB + unggahan (NFR-10)
+│   ├── composer.json
+│   └── vendor/              ← Dompdf & PhpSpreadsheet (sudah terpasang)
 │
-├── frontend/                    ← FRONTEND (tampilan)
-│   ├── views/                   ← template HTML/PHP (lapisan Boundary)
-│   │   ├── layouts/             ← kerangka halaman pelanggan, admin, polos
-│   │   ├── partials/            ← kartu produk, pagination, badge, flash, instruksi-pembayaran, form-konfirmasi, riwayat-pembayaran, ...
-│   │   ├── pelanggan/           ← beranda, katalog, produk, rekomendasi, keranjang, checkout, pembayaran, cek-status, halaman
-│   │   ├── admin/               ← auth, dashboard, produk, kategori, stok, atribut, pesanan, pembayaran
-│   │   └── errors/              ← 404 & 500
-│   ├── tailwind/
-│   │   └── app.css              ← sumber CSS + token desain
-│   ├── package.json             ← perintah build Tailwind (opsional, pengembangan)
-│   ├── package-lock.json
-│   └── .htaccess                ← memblokir akses langsung browser
+├── frontend/                ← FRONTEND (tampilan)
+│   ├── views/               ← template HTML/PHP (lapisan Boundary)
+│   │   ├── layouts/         ← kerangka halaman pelanggan, admin, polos
+│   │   ├── partials/        ← komponen bersama (kartu produk, pagination, badge, ...)
+│   │   ├── pelanggan/       ← satu folder per fitur: beranda, katalog, produk, keranjang,
+│   │   │                       checkout, pembayaran, cek-status, rekomendasi, halaman
+│   │   ├── admin/           ← auth, dashboard, produk, kategori, stok, atribut,
+│   │   │                       pesanan, pembayaran, laporan
+│   │   └── errors/          ← 404 & 500
+│   ├── tailwind/app.css     ← sumber CSS + token desain (warna, font, spasi)
+│   └── package.json         ← perintah build Tailwind (hanya untuk pengembangan)
 │
-├── public/                      ← DOCUMENT ROOT (satu-satunya folder yang dibuka web server)
-│   ├── index.php                ← front controller
-│   ├── router.php               ← router untuk `php -S` (pengembangan)
+├── public/                  ← DOCUMENT ROOT (satu-satunya folder yang dibuka web server)
+│   ├── index.php            ← front controller
+│   ├── router.php           ← router untuk `php -S` (pengembangan)
 │   ├── .htaccess
 │   ├── assets/
-│   │   ├── css/app.css          ← hasil kompilasi Tailwind (siap pakai)
-│   │   ├── js/                  ← core.js, keranjang.js, galeri.js, unggah.js, rekomendasi.js
-│   │   ├── fonts/               ← font di-host sendiri (tanpa CDN)
-│   │   └── img/                 ← favicon.svg, qris.png
-│   └── uploads/
-│       ├── .htaccess            ← mematikan eksekusi skrip di folder unggahan
-│       └── produk/              ← foto utama & galeri produk unggahan admin
+│   │   ├── css/app.css      ← hasil kompilasi Tailwind (sudah jadi)
+│   │   ├── js/              ← JS per fitur: core, keranjang, galeri, unggah, rekomendasi
+│   │   ├── fonts/           ← font di-host sendiri (tanpa CDN)
+│   │   └── img/             ← favicon, qris.png (GANTI dengan QRIS asli)
+│   └── uploads/produk/      ← foto produk (eksekusi skrip dimatikan)
 │
 ├── docs/
-│   ├── SETUP.md                 ← panduan instalasi lokal (XAMPP & PHP built-in server)
-│   ├── FITUR-DAN-KERUNUTAN.md   ← peta PBI/FR/NFR Sprint 1–5 → file kode
-│   ├── KERANJANG-RESERVASI.md   ← dokumentasi & skenario uji keranjang reservasi stok
-│   └── ANALISIS-KEAMANAN.md     ← ringkasan audit keamanan & pengujian celah
+│   ├── SETUP.md             ← panduan instalasi & deployment
+│   ├── FITUR-DAN-KERUNUTAN.md ← peta FR/UI/kelas SKPL → file kode
+│   ├── KERANJANG-RESERVASI.md ← dokumentasi & uji keranjang reservasi stok
+│   ├── ANALISIS-KEAMANAN.md ← ringkasan audit keamanan & mitigasi celah
+│   └── PERUBAHAN-FRONTEND.md  ← apa yang dihapus/ditambah dari mockup
 ├── .editorconfig
 ├── .gitattributes
 ├── .gitignore
-├── .htaccess                    ← agar folder proyek bisa langsung ditaruh di htdocs
-└── README.md
+└── .htaccess                ← agar folder proyek bisa langsung ditaruh di htdocs
 ```
 
-Detail keterkaitan PBI & kebutuhan SKPL → kode: lihat **[docs/FITUR-DAN-KERUNUTAN.md](docs/FITUR-DAN-KERUNUTAN.md)**.
+### Alur satu permintaan
+
+```
+Browser → public/index.php → bootstrap (lepas reservasi kedaluwarsa) → Router (cek CSRF & sesi admin)
+       → Controller (validasi, logika, transaksi)
+       → Repository (SQL via PDO) ↔ MySQL
+       → View di frontend/views (Boundary) → HTML ke browser
+```
+
+Contoh fitur **checkout**: `routes.php` (`POST /checkout`) → `PesananController::buatPesanan()` → `KeranjangRepository::findBySesiForUpdate()`, `PesananRepository`, `DetailPesananRepository`, `PembayaranRepository`, `KeranjangRepository::hapusBySesi()` → view `frontend/views/pelanggan/checkout/berhasil.php`.
+
+---
+
+## Ringkasan fitur
+
+**Pelanggan (tanpa login):** beranda (produk unggulan & kategori populer), katalog 12/halaman dengan pencarian, filter kategori & urutan, detail produk + galeri 5 foto, keranjang (tabel keranjang, disimpan 30 menit), checkout dengan persetujuan privasi & anti-spam, pembayaran Transfer Bank / QRIS / COD + unggah bukti, cek status pesanan (ID + nomor WA) dengan linimasa, rekomendasi produk rule-based, tautan WhatsApp otomatis, halaman Kebijakan Privasi.
+
+**Admin:** login/logout/ubah password (sesi 30 menit), dashboard, CRUD produk + foto + nonaktifkan, kategori, stok + peringatan stok menipis, atribut rekomendasi, kelola pesanan + alur status + pengembalian stok + penanda lewat batas bayar, verifikasi pembayaran + riwayat bukti, laporan penjualan + ekspor PDF/Excel.
+
+Detail per kebutuhan (FR-01 s.d. FR-47, NFR-01 s.d. NFR-11): lihat **[docs/FITUR-DAN-KERUNUTAN.md](docs/FITUR-DAN-KERUNUTAN.md)**.
+
+---
+
+## Pengaturan yang wajib disesuaikan
+
+Semua di `backend/config/config.php`:
+
+- `db` — nama database, user, password MySQL
+- `whatsapp` — nomor WA admin, format `628xxxxxxxxxx`
+- `pembayaran` — nama bank, nomor rekening, atas nama
+- `public/assets/img/qris.png` — **ganti** dengan gambar QRIS asli milik toko
+- `app.env` → `production` dan `app.force_https` → `true` saat sudah di hosting ber-SSL
